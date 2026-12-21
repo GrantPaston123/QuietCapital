@@ -12,3 +12,5 @@ s=s[:s.index("let volume=")]+"let volume="+raw("volume")+"\n"+s[s.index("functio
 html.write_text(s)
 s=s[:s.index('// TRADER-BEGIN')]+'// TRADER-BEGIN\n'+pathlib.Path('trader.js').read_text()+'\n'+s[s.index('// TRADER-END'):]
 html.write_text(s)
+s=s[:s.index('// SCENARIOS-BEGIN')]+'// SCENARIOS-BEGIN\nconst prices='+raw('prices')+'\n'+pathlib.Path('scenarios.js').read_text()+'\n'+s[s.index('// SCENARIOS-END'):]
+html.write_text(s)

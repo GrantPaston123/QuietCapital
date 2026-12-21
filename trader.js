@@ -83,7 +83,7 @@ function brief(r){
 function openPlan(r){
  const t=el('paper'),p=r.pref
  t.innerHTML=`<div class=row><h2>${esc(r.ticker)} · Paper trade</h2><button id=closePlan>Close</button></div>
- <p>No order is placed. Enter your own share prices and a maximum loss for this scenario. The site has no live quotes.</p>
+ <p>No order is placed. Check the share prices and enter a loss budget. Confirm the quote before logging.</p>
  <div class=fields>${['Entry price $','Downside price $','Upside price $','Cash available $','Loss budget $','Total trading costs $'].map((l,i)=>'<label>'+l+'<input type=number step=any min=0 id=p'+i+' placeholder="'+[20,17,26,1000,60,0][i]+'"></label>').join('')}</div>
  <label class=thesis>What would change your mind?<input id=thesis maxlength=160 placeholder="Example — Next report shows declining sales"></label>
  <div class=output id=result role=status></div>

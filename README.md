@@ -37,3 +37,13 @@ earnings.py compares periods from the same SEC filing, allowing fiscal year shif
 Test a trade uses manual inputs only. A total loss can exceed your scenario budget. The journal stores hypothetical entries and exits only in the local browser. Clearing browser data deletes those records. No share prices are fetched or orders transmitted.
 
 Edit trader.js and run python3 embed.py to update the single-file build. Smoke tests target the bundled sample data.
+
+## Price scenarios
+
+Select a ticker at the top or choose a row. prices.json contains individual timestamped USD observations from the Dec 21, 2026 session, taking the later observed timestamp from the finance feed or Stock Analysis. Market session fields use the independently timed finance feed. The 52-week range and prior close use Stock Analysis. Intraday observations are not final closes. There is no background price subscription. Update prices.json and run python3 embed.py to replace the offline quote set. Keep the time and source for each observation.
+
+Quote & news opens separately sandboxed TradingView quote and headline panels, which can be delayed or unavailable. The chart provider has no access to the scenario form. Direct market links remain available. Optional personal Finnhub quote requests are on demand, sent directly from the visitor's browser. A user-supplied key stays in memory until cleared or reloaded. Check the provider's terms and account permissions. The smoke test mocks that endpoint. HTTPS scripts on this origin must be trusted. Never commit a personal key.
+
+Starting prices can be overridden. Example future price = starting price × (1 + sales change) × (1 + change in the price-to-sales ratio). This assumes constant shares. The base uses the last comparable year-over-year sales change rounded to whole points and capped at ±8%, or zero if unavailable. The other cases add or subtract 10 points of growth and change valuation by ±15%. This is a sensitivity exercise with arbitrary shocks, no assigned probabilities and no backtested target accuracy. The separate buyout slider assumes the selected premium and successful closing. A profit goal is gross and based on fractional shares. The paper journal models whole shares separately.
+
+Edit scenarios.js then run python3 embed.py. Test using python3 smoke.py.
