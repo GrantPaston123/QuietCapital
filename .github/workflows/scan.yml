@@ -1,0 +1,23 @@
+name: Refresh SEC snapshot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 23 * * 1-5'
+permissions:
+  contents: write
+concurrency: quiet-sec
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SEC_AGENT: ${{ secrets.SEC_AGENT }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: env.SEC_AGENT != ''
+        run: |
+          python3 scan.py
+          git config user.name "Quiet Capital scan"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html snapshot.json
+          git diff --cached --quiet || (git commit -m 'Refresh SEC snapshot' && git push)
