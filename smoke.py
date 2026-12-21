@@ -32,5 +32,11 @@ with sync_playwright() as p:
  assert 'Financial context' in t.inner_text('#detail')
  t.route('https://raw.githubusercontent.com/**',lambda route:route.fulfill(path='snapshot.json',content_type='application/json',headers={'Access-Control-Allow-Origin':'*'}))
  t.click('#sync')
- t.wait_for_function("document.querySelector('#check').innerText.includes('checked now')",timeout=3000)
+ t.wait_for_function("document.querySelector('#check').innerText.includes('checked repository')",timeout=3000)
+ assert not errors,errors
+ t.fill('#q','')
+ t.select_option('#filter','')
+ t.select_option('#sort',label='Volume surge')
+ assert t.text_content('#flagTitle')=='Vol ×'
+ assert 'prior sessions' in t.inner_text('#detail')
  assert not errors,errors

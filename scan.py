@@ -49,7 +49,7 @@ def fetch(cik,kind):
         return json.loads((pathlib.Path(os.environ['QC_CACHE'])/f'{cik}-{kind}').read_bytes())
     prefix='submissions' if kind=='s' else 'api/xbrl/companyfacts'
     time.sleep(.55)
-    req=net.Request(f'https://data.sec.gov/{prefix}/CIK{cik:010}.json',headers={'User-Agent':os.environ.get('SEC_AGENT') or 'QuietCapital GitHub Actions 41898282+github-actions[bot]@users.noreply.github.com Contact: https://github.com/GrantPaston123/QuietCapital/issues'})
+    req=net.Request(f'https://data.sec.gov/{prefix}/CIK{cik:010}.json',headers={'User-Agent':os.environ['SEC_AGENT']})
     try:
         with net.urlopen(req,timeout=18) as f:return json.load(f)
     except net.HTTPError as e:

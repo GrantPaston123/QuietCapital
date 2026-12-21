@@ -8,4 +8,5 @@ a,b=s.split('<!--DATA-->')
 _,c=b.split('<!--END-->')
 s=a+'<!--DATA--><script type="application/json" id="data">'+raw('snapshot')+'</script><!--END-->'+c
 s=s[:s.index('const historyData=')]+'const historyData='+raw('history')+'\nconst caps='+raw('caps')+'\n'+s[s.index('let db='):]
+s=s[:s.index("let volume=")]+"let volume="+raw("volume")+"\n"+s[s.index("function flow(t)"):]
 html.write_text(s)

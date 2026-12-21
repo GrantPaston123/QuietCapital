@@ -6,9 +6,9 @@ The screen covers 47 selected US-listed issuers, tilted toward consumer names. T
 
 ## Data flow
 
-GitHub Actions checks SEC submissions roughly every two hours during US weekday filing hours (12:23–02:23 UTC, eight scheduled scans per US business day). Schedules can be delayed. The scan uses a public repository contact in the request header. Override with the SEC_AGENT Actions secret for your own name and monitored contact. It pauses between requests, aborts on 403/429 and retains the last committed snapshot on broad failure. Individually missing submissions are listed on the page. Balance sheets use matching USD XBRL periods and may predate filing activity. The job checks financials during daytime scans or when a company's latest filing date changes. No credentials are required to browse.
+GitHub Actions checks SEC submissions roughly every two hours during US weekday filing hours (12:23–02:23 UTC, eight scheduled scans per US business day). Schedules can be delayed. The FINRA daily CNMS feed is enabled by default. SEC updates need the SEC_AGENT Actions secret with a declared name and monitored contact. The GitHub runner received HTTP 403 on initial SEC requests. Without access, run the scanner locally and import the result or commit snapshot.json. No SEC refresh is assumed. It pauses between requests, aborts on 403/429 and retains the last committed snapshot on broad failure. Individually missing submissions are listed on the page. Balance sheets use matching USD XBRL periods and may predate filing activity. The job checks financials during daytime scans or when a company's latest filing date changes. No credentials are required to browse.
 
-The HTTPS page requests the latest snapshot.json from main on load and checks every five minutes while visible. When a new scan appears, select Load new data to preserve your place until ready. Refresh retrieves the latest committed scan, not a direct SEC call. GitHub caching may delay availability. Local files use the embedded fallback until refreshed manually. Saved research stays in local browser storage. A Pages rebuild is unnecessary for data-only commits.
+The HTTPS page requests the latest volume.json and snapshot.json from main on load and checks every five minutes while visible. When a new scan appears, select Load new data to preserve your place until ready. Refresh retrieves the latest committed scan, not a direct SEC call. GitHub caching may delay availability. Local files use the embedded fallback until refreshed manually. Saved research stays in local browser storage. A Pages rebuild is unnecessary for data-only commits.
 
 ## Statistics
 
@@ -25,3 +25,5 @@ Run with Python 3.10+ in the repo root. Set SEC_AGENT to your organization and m
 - Edit ciks.txt for coverage and caps.json for ticker-specific [USD millions, ISO date]. Unknown caps appear under All sizes.
 - python3 embed.py updates the offline HTML after changing caps, history or coverage. Commit the resulting files together.
 - pip install playwright followed by playwright install chromium and python3 smoke.py tests the shipped offline baseline and a simulated refresh. Update fixture counts when changing coverage.
+
+FINRA volume.py uses up to eleven trading days of CNMS files, comparing the latest volume with the median of up to ten prior available sessions, requiring at least five. Short share uses ShortVolume divided by TotalVolume. This excludes exchange activity. It is not short interest and does not affect historical rates.
