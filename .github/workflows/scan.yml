@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - env:
           SEC_AGENT: ${{ secrets.SEC_AGENT }}
           QC_FACTS: ${{ github.event.schedule == '23 12,14,16,18,20,22 * * 1-5' && 'yes' || 'no' }}
