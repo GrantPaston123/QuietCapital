@@ -33,6 +33,7 @@ function tradingData(){
 }
 const screens={
  all:['All companies','Choose a company to see what changed, what could go wrong and how a hypothetical trade would work.'],
+ buying:['Insider buys','Priced Form 4 purchases in the 30-day filing window. Select All sizes to include micro-caps.'],
  overlap:['Growth + volume','Sales growth, positive net income, cash after capital spending and unusual off-exchange volume together. Check recent news and valuation before assuming a catalyst.'],
  clear:['Growth + cash','Sales grew, net income and cash after capital spending were positive, and no selected risk or public deal flag appeared.'],
  unusual:['Unusual volume','Latest volume was at least 1.25× its own median and at least 1.15× the typical move across tracked names.'],
@@ -41,6 +42,7 @@ const screens={
  warning:['Red flags','Negative cash after capital spending, operating margin down over two percentage points, a risk filing or existing deal paperwork.']
 }
 function matchLens(r,key){
+ if(key==='buying')return insiders(r.ticker).buy.length>0
  if(key==='overlap')return r.clear&&matchLens(r,'unusual')
  return key==='all'||(key==='improve'?r.m.growth>0&&r.m.marginChange>0:key==='unusual'?r.f.ratio>=1.25&&r.relative>=1.15:r[key])
 }

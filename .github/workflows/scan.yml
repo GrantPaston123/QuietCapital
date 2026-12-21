@@ -2,7 +2,7 @@ name: Update research feeds
 on:
   workflow_dispatch:
   push:
-    paths: ['earnings.py','volume.py','scan.py', 'ciks.txt', 'history.py', '.github/workflows/scan.yml']
+    paths: ['ownership.py', 'pulse.py', 'earnings.py','volume.py','scan.py', 'ciks.txt', 'history.py', '.github/workflows/scan.yml']
   schedule:
     - cron: '23 12,14,16,18,20,22 * * 1-5'
     - cron: '23 0,2 * * 2-6'
@@ -20,17 +20,20 @@ jobs:
         env:
           RECHECK: ${{ github.event_name != 'schedule' && 'yes' || '' }}
         run: python3 volume.py
+      - name: Public discussion and news
+        if: always()
+        run: python3 pulse.py
       - name: SEC filings (optional)
         if: always()
         env:
           SEC_AGENT: ${{ secrets.SEC_AGENT }}
           QC_FACTS: ${{ github.event.schedule == '23 12,14,16,18,20,22 * * 1-5' && 'yes' || 'no' }}
         run: |
-          if [ -n "$SEC_AGENT" ]; then python3 scan.py; else echo "SEC_AGENT absent. Keeping prior SEC snapshot."; fi
+          if [ -n "$SEC_AGENT" ]; then python3 scan.py && python3 ownership.py; else echo "SEC_AGENT absent. Keeping prior SEC snapshot."; fi
       - name: Publish available updates
         if: always()
         run: |
           git config user.name "Quiet Capital scan"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add snapshot.json volume.json
+          git add snapshot.json volume.json ownership.json pulse.json
           git diff --cached --quiet || (git commit -m 'Refresh research feeds' && git push)

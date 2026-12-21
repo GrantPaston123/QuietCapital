@@ -14,3 +14,7 @@ s=s[:s.index('// TRADER-BEGIN')]+'// TRADER-BEGIN\n'+pathlib.Path('trader.js').r
 html.write_text(s)
 s=s[:s.index('// SCENARIOS-BEGIN')]+'// SCENARIOS-BEGIN\nconst prices='+raw('prices')+'\n'+pathlib.Path('scenarios.js').read_text()+'\n'+s[s.index('// SCENARIOS-END'):]
 html.write_text(s)
+def safe(name):return raw(name).replace('<','\\u003c')
+desk='let pulse='+safe('pulse')+',ownership='+safe('ownership')+'\nconst targets='+safe('consensus')+',cases='+safe('cases')+'\n'
+s=s[:s.index('// DESK-BEGIN')]+'// DESK-BEGIN\n'+desk+pathlib.Path('signals.js').read_text()+'\n'+s[s.index('// DESK-END'):]
+html.write_text(s)
