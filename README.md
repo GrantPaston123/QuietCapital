@@ -1,36 +1,27 @@
-# Quiet Capital
+# Quiet Capital · Deal radar
 
-Open index.html directly in a browser. No install, account, database, API key or recurring cost is needed to explore the included snapshot. Use the ticker buttons to inspect flags, open original records, check alternative explanations and model a trade. Watchlist, assumptions and checks are browser-local and may be unavailable in private browsing. Imported scans last until reload.
+[Open the dashboard](https://grantpaston123.github.io/QuietCapital/) · [View scan history](https://github.com/GrantPaston123/QuietCapital/actions)
 
-## Lovable and GitHub
+The screen covers 47 selected US-listed issuers, tilted toward consumer names. The default view includes dated equity market caps of $100M–$2B. Manually sourced cap estimates link to Stock Analysis with observation dates. This is a research shortlist and has no order routing, private passenger tracking, real-time prices or verified bid forecasts.
 
-1. At https://lovable.dev choose Import project, then Upload code and select QuietCapital.zip. Ask Lovable to preserve the static index.html and the embedded data markers, with no backend. Preview before publishing. Lovable may transform source files during import.
-2. Connect GitHub through the project's Git sync settings. First connection creates a new repo. Check the synced files against this ZIP. If Lovable changes the HTML structure, keep the scanner in a separate local copy and use Load SEC scan with the resulting snapshot.json. Lovable may omit dotfolders and Python. Publishing updates may require publishing again.
-3. For a direct GitHub route, extract the ZIP into a fresh repository including .github. For personal, noncommercial research you can use GitHub Pages from main and /(root) on a public repository. All committed data becomes public. Keep credentials outside the repo. Check hosting terms before commercial use.
-4. Docs https://docs.lovable.dev/features/projects/import-project and https://docs.lovable.dev/integrations/github
+## Data flow
 
-## Refresh the filing feed
+GitHub Actions checks SEC submissions roughly every two hours during US weekday filing hours (12:23–02:23 UTC, eight scheduled scans per US business day). Schedules can be delayed. The scan uses a public repository contact in the request header. Override with the SEC_AGENT Actions secret for your own name and monitored contact. It pauses between requests, aborts on 403/429 and retains the last committed snapshot on broad failure. Individually missing submissions are listed on the page. Balance sheets use matching USD XBRL periods and may predate filing activity. The job checks financials during daytime scans or when a company's latest filing date changes. No credentials are required to browse.
 
-With Python 3.10+ in this directory on macOS or Linux, replace the example contact with your actual name and monitored email.
+The HTTPS page requests the latest snapshot.json from main on load and checks every five minutes while visible. When a new scan appears, select Load new data to preserve your place until ready. Refresh retrieves the latest committed scan, not a direct SEC call. GitHub caching may delay availability. Local files use the embedded fallback until refreshed manually. Saved research stays in local browser storage. A Pages rebuild is unnecessary for data-only commits.
 
-    SEC_AGENT='Your Organization your@email.example' python3 scan.py
+## Statistics
 
-The script fetches SEC submissions with spacing between calls. It updates snapshot.json and embeds the snapshot and caps into index.html. Keep the original HTML markers. Inspect any missing CIKs. Errors can reduce coverage. A 403 or 429 stops the run. Respect SEC fair access and do not run overlapping jobs. Read https://www.sec.gov/search-filings/edgar-application-programming-interfaces
+history.py reads SEC quarterly master indexes from 2022 Q3 through 2026 Q3. At each quarter start from 2023 Q1 through 2026 Q3, identify issuers with a recent 10-Q or 10-K and no selected public deal filings in the preceding 180 days. Group by 13D or amendment, at least six 8-Ks, and S-3, S-3ASR or 424B5 activity. Count the fraction with at least one PREM14A, DEFM14A or SC 14D9 over the next 90 calendar days. Eight groups are fixed. No model training on prices. Rate column uses 2023–25, with a separate 2026 Q1–Q3 comparison. The review score is a separate heuristic. See Method in the dashboard.
 
-The optional .github/workflows/scan.yml runs manually or on weekdays at 23:17 UTC. In a direct copy of the repository, set an Actions repository secret named SEC_AGENT with the same contact string. Enable Actions and allow the job to write to the branch. Test with Actions → Refresh SEC snapshot → Run workflow. Without the secret the refresh step skips. Branch protection may prevent push. Check Actions quotas and disable scheduling if needed. A bot commit may not trigger a Pages build. Use the updated snapshot.json from GitHub with Load SEC scan or redeploy manually. The hosted dashboard shows its snapshot date.
+Historical matches span issuer sizes, sectors and listing statuses. They do not control for valuation or liquidity. An issuer can appear in multiple quarters. Approximate Wilson intervals assume independence. Historical indexes can contain corrections. A 13D can identify an investor or subject. Filings can follow public announcements, cover buyers or involve failed deals. Neither a prediction of a new bid nor a probability of closing can be inferred directly. Check the public news record and latest filings. The scenario lab uses your own assumptions; its example is hypothetical.
 
-Edit ciks.txt to change the universe using numeric SEC CIKs. Maintain caps.json by hand as ticker mapped to [USD market cap in millions, "YYYY-MM-DD"]. The scanner does not fetch market prices. It uses the first ticker returned by the SEC. Check share classes and symbol changes yourself. Unknown sizes appear under All sizes. Rounded starter figures from Stock Analysis link to each company's market-cap page. Verify updated values and redistribution rights before public use. The scan date records retrieval, not a guarantee of up-to-date upstream records.
+## Maintenance
 
-## Research safeguards
+Run with Python 3.10+ in the repo root. Set SEC_AGENT to your organization and monitored contact before running your own instance. See [SEC fair access](https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data).
 
-The filing score is a heuristic queue, with exact weights and decay shown under Method. It reads form and item metadata only, one category per filing. Amendments can repeat old information. Read the full text including exhibits. Check both issuer and filer in EDGAR if a filing index link is unavailable. Transaction flags may refer to announced deals. No live aircraft, hedge fund trading, options, market quotes, trained probabilities or automated trading. Small companies can be illiquid. Allow for spreads, gaps, commissions and delays.
-
-Scenario assumptions use three mutually exclusive 90-day outcomes. Use the conditional failure field for bids that do not close by the horizon, including pending deals marked at their horizon value. The example inputs are arbitrary for every ticker. Break-even refers to expected return versus zero. At a flat payoff changing bid odds has no effect. This calculator models unleveraged shares, not options.
-
-Before estimating probabilities, archive dated snapshots, label first public bid announcements within 90 days and include companies with no deal and delisted companies. Exclude already announced bids, separate overlapping windows and test on later years. Compare against size and sector baselines. Report precision, calibration, false positives and net returns after realistic costs. This starter list is too small for validation.
-
-## Smoke test
-
-Open index.html. On the original snapshot expect 12 default rows, 4 below $100M and 16 under All sizes. Save a company and toggle Watchlist. Load snapshot.json and try the example in the scenario lab. Expected return should be −2.65%, break-even odds 24.1%. Test invalid odds above 100. Clear the example before entering your estimates.
-
-Optional automated checks for the original snapshot require Playwright. Run pip install playwright, playwright install chromium, then python smoke.py in the extracted directory.
+- python3 scan.py updates snapshot.json. Use QC_FACTS=yes to force balance-sheet refresh.
+- python3 history.py /path/to/cache rebuilds history.json from about 450 MB of SEC indexes.
+- Edit ciks.txt for coverage and caps.json for ticker-specific [USD millions, ISO date]. Unknown caps appear under All sizes.
+- python3 embed.py updates the offline HTML after changing caps, history or coverage. Commit the resulting files together.
+- pip install playwright followed by playwright install chromium and python3 smoke.py tests the shipped offline baseline and a simulated refresh. Update fixture counts when changing coverage.

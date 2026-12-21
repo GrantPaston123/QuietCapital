@@ -16,34 +16,61 @@ def classify(form,items):
         if '2.05' in s:return 'Restructuring'
         if '2.03' in s:return 'Debt'
     if form in ('S-3','424B5','S-3ASR'):return 'Financing'
+from history import category,cohort
 def parse(cik,d):
     r=d['filings']['recent']
-    events=[]
+    events=[];data=[];recent=[];reports=[0,0]
     for i,date in enumerate(r['filingDate']):
-        age=(today-dt.date.fromisoformat(date)).days
+        day=dt.date.fromisoformat(date)
+        age=(today-day).days
         if not 0<=age<180:continue
-        form=r['form'][i];items=r['items'][i];kind=classify(form,items)
-        if kind:events.append([date,kind,form,items,r['accessionNumber'][i]])
-    return dict(cik=cik,name=d['name'],ticker=d['tickers'][0] if d['tickers'] else str(cik),sector=d['sicDescription'],latest=r['filingDate'][0],events=events)
-if __name__=='__main__':
-    agent=os.environ['SEC_AGENT']
-    rows=[]; failures=[]
+        f=r['form'][i];it=r['items'][i];a=r['accessionNumber'][i]
+        data.append((day.toordinal(),category(f)))
+        if f=='8-K':reports[age>=90]+=1
+        if len(recent)<4:recent.append([date,f,a])
+        k=classify(f,it)
+        if category(f) in ('event','known'):k='Transaction'
+        if k:events.append([date,k,f,it,a])
+    group=cohort(data,today.toordinal())
+    if r['filingDate'][-1]>(today-dt.timedelta(days=179)).isoformat():group='missing'
+    return dict(cik=cik,name=d['name'],ticker=d['tickers'][0],sector=d['sicDescription'],latest=r['filingDate'][0],events=events,recent=recent,reports=reports,group=group)
+def facts(d):
+    tags=d['facts']['us-gaap']
+    data={}
+    for name,tag in [('cash','CashAndCashEquivalentsAtCarryingValue'),('assets','Assets'),('liabilities','Liabilities'),('ca','AssetsCurrent'),('cl','LiabilitiesCurrent'),('debt','LongTermDebtNoncurrent')]:
+        for x in tags.get(tag,{}).get('units',{}).get('USD',[]):
+            if x['form'] in ('10-K','10-Q','10-K/A','10-Q/A') and x['filed']<=str(today) and 'start' not in x:
+                data.setdefault(x['end'],{})[name]=round(x['val']/1e6,3)
+    for end in sorted(data,reverse=True):
+        if 'assets' in data[end]:return dict(end=end,**data[end])
+    return {}
+def fetch(cik,kind):
+    if os.getenv('QC_CACHE'):
+        return json.loads((pathlib.Path(os.environ['QC_CACHE'])/f'{cik}-{kind}').read_bytes())
+    prefix='submissions' if kind=='s' else 'api/xbrl/companyfacts'
+    time.sleep(.55)
+    req=net.Request(f'https://data.sec.gov/{prefix}/CIK{cik:010}.json',headers={'User-Agent':os.environ.get('SEC_AGENT') or 'QuietCapital/2.0 (+https://github.com/GrantPaston123/QuietCapital/issues)'})
+    with net.urlopen(req,timeout=18) as f:return json.load(f)
+def main():
+    previous={r['cik']:r for r in json.loads((root/'snapshot.json').read_text())['rows']}
+    rows=[];failed=[];unavailable=[]
     for cik in map(int,(root/'ciks.txt').read_text().split()):
-        time.sleep(.55)
+        old=previous.get(cik,{})
         try:
-            req=net.Request(f'https://data.sec.gov/submissions/CIK{cik:010}.json',headers={'User-Agent':agent})
-            with net.urlopen(req,timeout=15) as f:row=parse(cik,json.load(f))
-            print(row['ticker'],row['latest'],len(row['events']),flush=True);rows.append(row)
-        except Exception as e:
-            print(cik,e);failures.append(cik)
-            if getattr(e,'code',0) in (403,429):raise
-    if not rows:raise RuntimeError('No filings retrieved')
-    out=json.dumps(dict(asof=str(today),rows=rows,failed=failures),ensure_ascii=True).replace('<','\\u003c')
-    (root/'snapshot.json').write_text(out)
-    path=root/'index.html'
-    if path.exists():
-        html=path.read_text()
-        caps=json.dumps(json.loads((root/'caps.json').read_text())).replace('<','\\u003c')
-        html=re.sub(r'const caps=.*',lambda _: 'const caps='+caps,html,count=1)
-        a,b=html.split('<!--DATA-->');_,c=b.split('<!--END-->')
-        path.write_text(a+'<!--DATA--><script type="application/json" id="data">'+out+'</script><!--END-->'+c)
+            row=parse(cik,fetch(cik,'s'))
+            if old.get('latest','')>row['latest']:raise ValueError('Older response')
+        except Exception as ex:
+            if getattr(ex,'code',0) in (403,429):raise
+            print(cik,ex);failed.append(cik);continue
+        fin=old.get('fin',{})
+        if not fin or old.get('latest')!=row['latest'] or os.getenv('QC_FACTS')=='yes':
+            try:fin=facts(fetch(cik,'f')) or fin
+            except Exception as ex:
+                if getattr(ex,'code',0) in (403,429):raise
+                print(cik,ex);unavailable.append(cik)
+        row['fin']=fin
+        rows.append(row)
+    if not rows or len(failed)>len(rows)*.1:raise RuntimeError('Incomplete SEC scan')
+    out=dict(asof=str(today),checked=dt.datetime.now(dt.timezone.utc).isoformat(timespec='seconds'),rows=rows,failed=failed,unavailable=unavailable)
+    (root/'snapshot.json').write_text(json.dumps(out,separators=(',',':')))
+if __name__=='__main__':main()
