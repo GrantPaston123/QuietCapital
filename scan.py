@@ -1,4 +1,5 @@
 """Generate a point-in-time filing review queue from SEC submissions."""
+from earnings import trend
 import json,os,time,datetime as dt,urllib.request as net,pathlib,re
 root=pathlib.Path(__file__).resolve().parent
 today=dt.date.today()
@@ -42,7 +43,7 @@ def facts(d):
             if x['form'] in ('10-K','10-Q','10-K/A','10-Q/A') and x['filed']<=str(today) and 'start' not in x:
                 data.setdefault(x['end'],{})[name]=round(x['val']/1e6,3)
     for end in sorted(data,reverse=True):
-        if 'assets' in data[end]:return dict(end=end,**data[end])
+        if 'assets' in data[end]:return dict(end=end,trend=trend(tags,end),**data[end])
     return {}
 def fetch(cik,kind):
     if os.getenv('QC_CACHE'):

@@ -40,3 +40,22 @@ with sync_playwright() as p:
  assert t.text_content('#flagTitle')=='Vol ×'
  assert 'prior sessions' in t.inner_text('#detail')
  assert not errors,errors
+ t.click('[data-key=clear]')
+ assert t.locator('#list button').count()>0
+ t.click('#trade')
+ t.click('#illustrate')
+ print(t.inner_text('#result'))
+ assert '20 shares' in t.inner_text('#result') and '33.33%' in t.inner_text('#result')
+ t.fill('#p1','21')
+ assert t.is_disabled('#record')
+ t.fill('#p1','17')
+ t.fill('#thesis','<img src=x onerror=alert(1)>')
+ t.click('#record')
+ assert t.locator('#paper img').count()==0
+ t.reload()
+ t.get_by_role('button',name='Paper journal').click()
+ t.fill('#openTrades input','25')
+ assert '$100.00' in t.inner_text('#openTrades')
+ t.click('#openTrades button')
+ assert '$100.00' in t.inner_text('#paper')
+ assert not errors,errors

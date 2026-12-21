@@ -10,3 +10,5 @@ s=a+'<!--DATA--><script type="application/json" id="data">'+raw('snapshot')+'</s
 s=s[:s.index('const historyData=')]+'const historyData='+raw('history')+'\nconst caps='+raw('caps')+'\n'+s[s.index('let db='):]
 s=s[:s.index("let volume=")]+"let volume="+raw("volume")+"\n"+s[s.index("function flow(t)"):]
 html.write_text(s)
+s=s[:s.index('// TRADER-BEGIN')]+'// TRADER-BEGIN\n'+pathlib.Path('trader.js').read_text()+'\n'+s[s.index('// TRADER-END'):]
+html.write_text(s)

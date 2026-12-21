@@ -26,4 +26,14 @@ Run with Python 3.10+ in the repo root. Set SEC_AGENT to your organization and m
 - python3 embed.py updates the offline HTML after changing caps, history or coverage. Commit the resulting files together.
 - pip install playwright followed by playwright install chromium and python3 smoke.py tests the shipped offline baseline and a simulated refresh. Update fixture counts when changing coverage.
 
-FINRA volume.py uses up to eleven trading days of CNMS files, comparing the latest volume with the median of up to ten prior available sessions, requiring at least five. Short share uses ShortVolume divided by TotalVolume. This excludes exchange activity. It is not short interest and does not affect historical rates.
+FINRA volume.py uses up to 31 trading days of CNMS files, comparing the latest volume with the median of up to 30 prior available sessions, requiring at least five. Short share uses ShortVolume divided by TotalVolume. This excludes exchange activity. It is not short interest and does not affect historical rates.
+
+## Trader tools
+
+Start with Growth + volume. It intersects Growth + cash with the unusual volume screen. One or both lists can be empty. All screens use dated observations, with no inference about trade direction. Volume uses the median of up to 30 preceding available sessions, requiring five. Compare the stock’s ratio with the median across all tracked tickers. Unusual means at least 1.25 times own median and at least 1.15 times that group ratio. A position in either list is not a forecast.
+
+earnings.py compares periods from the same SEC filing, allowing fiscal year shifts of 350–380 days and period lengths within eight days. It looks for quarterly figures on 10-Qs and annual figures on 10-Ks. Cash metrics use fiscal year to date. Missing tags stay missing. Cash after capital spending deducts purchases of property and equipment from operating cash flow, before any financing needs. Dated cap and SEC figures do not update with FINRA.
+
+Test a trade uses manual inputs only. A total loss can exceed your scenario budget. The journal stores hypothetical entries and exits only in the local browser. Clearing browser data deletes those records. No share prices are fetched or orders transmitted.
+
+Edit trader.js and run python3 embed.py to update the single-file build. Smoke tests target the bundled sample data.

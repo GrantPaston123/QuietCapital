@@ -2,7 +2,7 @@ name: Update research feeds
 on:
   workflow_dispatch:
   push:
-    paths: ['volume.py','scan.py', 'ciks.txt', 'history.py', '.github/workflows/scan.yml']
+    paths: ['earnings.py','volume.py','scan.py', 'ciks.txt', 'history.py', '.github/workflows/scan.yml']
   schedule:
     - cron: '23 12,14,16,18,20,22 * * 1-5'
     - cron: '23 0,2 * * 2-6'
