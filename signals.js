@@ -87,7 +87,7 @@ function tape(r){
  }else body+='<p>No saved analyst range for this company.</p>'
  body+='<p>'+sourceLink(u,'Open TipRanks')+' · Selected public 12-month estimates observed Dec 21, 2026. These are snapshots, not a live licensed feed.</p><div class=jumpbar>'+Object.keys(targets).map(jump).join(' ')+'</div>'
  }else{
- body='<h3>Fund travel · delayed monthly aggregates</h3><p>No aircraft feed is connected. Import licensed monthly counts by organization and market to compare the last completed month with the prior six. Neither passenger identities nor meetings can be inferred. Counts stay in this tab.</p><p>Use a JSON array with exactly these fields. One row per month, seven consecutive completed months per organization and ticker. Only broad market counts associated with a company are supported.</p><code>[{"ticker":"JILL","organization":"Example fund","month":"2025-01","count":2}]</code><p><input type=file id=airfile accept=".json" aria-label="Import monthly travel counts"> <button id=clearAir>Clear</button></p><p id=airNote role=status></p>'
+ body='<h3>Fund travel · delayed monthly aggregates</h3><p>See Flight tracker for public regional counts. This separate company view uses your own data. Import licensed monthly counts by organization and market to compare the last completed month with the prior six. Neither passenger identities nor meetings can be inferred. Counts stay in this tab.</p><p>Use a JSON array with exactly these fields. One row per month, seven consecutive completed months per organization and ticker. Only broad market counts associated with a company are supported.</p><code>[{"ticker":"JILL","organization":"Example fund","month":"2025-01","count":2}]</code><p><input type=file id=airfile accept=".json" aria-label="Import monthly travel counts"> <button id=clearAir>Clear</button></p><p id=airNote role=status></p>'
  for(const f of flightRows)body+=item(jump(f.t)+' '+esc(f.name),esc(f.date)+' · '+f.last+' trips vs prior monthly median '+f.base+' · '+(f.base?(f.last/f.base).toFixed(1)+'×':'No nonzero baseline')+' · User supplied')
  body+=sourceLink('https://www.jetnet.com/products/jettrack','Commercial coverage information')
  }
@@ -134,5 +134,6 @@ async function updateSignals(manual=false){
  deskError=a.status==='rejected'||b.status==='rejected'?'Some feeds unavailable. Last saved data shown.':manual?(changed?'Updated.':'No newer data in repository.'):''
  deskRefresh=false
  const r=visible.find(r=>r.cik===chosen)
+ if(changed)renderHome()
  if(r&&(manual||changed))tape(r)
 }

@@ -78,7 +78,12 @@ def reddit(which):
 def twits():
     x=json.loads(get('https://api.stocktwits.com/api/2/trending/symbols.json'))['symbols']
     if not x:raise ValueError()
-    return dict(items={s['symbol']:i+1 for i,s in enumerate(x) if safe(s.get('symbol'))})
+    small=[]
+    for i,s in enumerate(x,1):
+        cap=(s.get("fundamentals") or {}).get("MarketCap")
+        if safe(s.get('symbol')) and s.get('exchange') in ('NYSE','NASDAQ','AMEX') and isinstance(cap,(float,int)) and 100<=cap<=2000:
+            small.append([s['symbol'],s.get('title','')[:80],round(cap,2),i])
+    return dict(small=small,items={s['symbol']:i+1 for i,s in enumerate(x) if safe(s.get('symbol'))})
 themes=[
  ('Unconfirmed discussion',r'rumou?r|reportedly|said to|speculat|could .*buy|potential bid|exploring a sale'),
  ('Deal language',r'acquisition|merger|buyout|takeover|go.private|going private|tender offer|strategic alternatives|strategic review|sale process'),

@@ -22,7 +22,7 @@ function widget(id,t,mode){
  const z=prices[t]
  if(!z||!['NASDAQ','NYSE'].includes(z.exchange)||!/^[-A-Z0-9.]+$/.test(t))return
  const symbol=z.exchange+':'+t, news=mode==='timeline'
- const config={symbol,width:'100%',colorTheme:'dark',isTransparent:true,locale:'en',...(news?{feedMode:'symbol',height:390,displayMode:'regular'}:{})}
+ const config={symbol,width:'100%',colorTheme:'light',isTransparent:true,locale:'en',...(news?{feedMode:'symbol',height:390,displayMode:'regular'}:{})}
  const frame=document.createElement('iframe')
  frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox')
  frame.title=(news?'News for ':'Market quote for ')+t
@@ -40,7 +40,7 @@ function scenario(r){
  <p class="${old?'amber':''}">${z?esc(z.source)+' · '+stamp(z.time)+(old?' · Stale price':' · Snapshot'):'No quote available'}</p></div>
  <div class=actions><button id=liveBtn>Quote & news ↗</button><button id=saveTicker>${r.pref.star?'★ Saved':'☆ Save'}</button><a target=_blank rel=noopener href="${url}">Check price ↗</a></div></div>
  ${seed?'<div class=range><small>52-week low '+priceText(seed.lo)+'</small><div><i style="left:'+Math.min(100,Math.max(0,100*(z.last-seed.lo)/(seed.hi-seed.lo)))+'%"></i></div><small>High '+priceText(seed.hi)+'</small></div>':''}
- ${seed?.session?`<details><summary>Inside the trading day · ${stamp(seed.session.time)}</summary><p>Opened at ${priceText(seed.session.open)} · Low ${priceText(seed.session.low)} · High ${priceText(seed.session.high)} · ${seed.session.volume?fmt(seed.session.volume):'—'} shares traded. These are intraday figures from the saved finance feed.</p></details>`:''}
+ ${seed?.session?`<details><summary>Inside the trading day · ${stamp(seed.session.time)}</summary><p>Opened at ${priceText(seed.session.open)} · Low ${priceText(seed.session.low)} · High ${priceText(seed.session.high)} · ${seed.session.volume?fmt(seed.session.volume):'—'} shares traded. Saved closing session from Stock Analysis.</p></details>`:''}
  <div class=row><h2>Try an investment</h2><div class=amounts><label>Amount $<input id=amount type=number min=1 max=100000000 step=any value="${budget}"></label><label>Starting price $<input id=startPrice type=number step=any min=0.0001 value="${d.price??z?.last??''}"></label></div></div>
  <p>Three possible outcomes in 12 months. Change the inputs to test your own view. These are examples, not price targets.</p>
  <div id=caseGrid></div>
@@ -113,20 +113,25 @@ function showMarket(r){
  modal.onclose=()=>modal.replaceChildren();el('closeMarket').onclick=()=>modal.close()
  widget('tickerFrame',t,'single-quote');widget('newsFrame',t,'timeline')
  el('apiKey').placeholder=token?'Key loaded for this tab':'Personal API key'
- el('forget').onclick=()=>{token='';el('apiKey').value='';el('apiKey').placeholder='Personal API key';el('apiState').textContent='Cleared.'}
+ el('forget').onclick=()=>{keyVersion++;token='';el('apiKey').value='';el('apiKey').placeholder='Personal API key';el('apiState').textContent='Cleared.'}
  const status=el('apiState'),btn=el('requestQuote')
  btn.onclick=async()=>{
    token=el('apiKey').value.trim()||token;el('apiKey').value=''
    if(!token){status.textContent='Enter your personal key.';return}
    btn.disabled=true;status.textContent='Checking the latest trade…'
    try{
-    const res=await fetch('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(t),{headers:{'X-Finnhub-Token':token},credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)})
-    const data=await res.json()
-    if(!res.ok||![data.c,data.pc,data.t].every(v=>Number.isFinite(v)&&v>0)||data.t*1000<Date.parse(quote(t)?.time||0)||data.t*1000>Date.now()+600000)throw Error()
-    personalQuotes[t]={...prices[t],last:data.c,prev:data.pc,time:new Date(data.t*1000).toISOString(),source:'Finnhub'}
-    if(drafts[t])delete drafts[t].price
+    await requestTicker(t,keyVersion)
     draw();status.textContent=priceText(data.c)+' · '+stamp(data.t*1000)+' · applied to scenarios.'
    }catch{status.textContent='No newer verified quote. Check access or enter a broker price on the main screen.'}
    finally{btn.disabled=false}
  }
+}
+
+let keyVersion=0
+async function requestTicker(t,version){
+    const res=await fetch('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(t),{headers:{'X-Finnhub-Token':token},credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)})
+    const data=await res.json()
+    if(version!==keyVersion||!res.ok||![data.c,data.pc,data.t].every(v=>Number.isFinite(v)&&v>0)||data.t*1000<Date.parse(quote(t)?.time||0)||data.t*1000>Date.now()+600000)throw Error()
+    personalQuotes[t]={...prices[t],last:data.c,prev:data.pc,time:new Date(data.t*1000).toISOString(),source:'Finnhub'}
+    if(drafts[t])delete drafts[t].price
 }

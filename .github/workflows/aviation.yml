@@ -1,0 +1,22 @@
+name: Regional air traffic
+on:
+  workflow_dispatch:
+  push:
+    paths: ['aviation.py', '.github/workflows/aviation.yml']
+  schedule:
+    - cron: '11,41 * * * *'
+permissions:
+  contents: write
+concurrency: quiet-sec
+jobs:
+  traffic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 aviation.py
+      - run: |
+          git config user.name "Quiet Capital scan"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add airports.json
+          git diff --cached --quiet || (git commit -m 'Refresh regional air traffic' && git push)

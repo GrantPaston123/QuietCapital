@@ -18,3 +18,6 @@ def safe(name):return raw(name).replace('<','\\u003c')
 desk='let pulse='+safe('pulse')+',ownership='+safe('ownership')+'\nconst targets='+safe('consensus')+',cases='+safe('cases')+'\n'
 s=s[:s.index('// DESK-BEGIN')]+'// DESK-BEGIN\n'+desk+pathlib.Path('signals.js').read_text()+'\n'+s[s.index('// DESK-END'):]
 html.write_text(s)
+s=s[:s.index('/* DASH-START */')]+'/* DASH-START */\n'+pathlib.Path('dashboard.css').read_text()+'\n'+s[s.index('/* DASH-END */'):]
+s=s[:s.index('// HOME-BEGIN')]+'// HOME-BEGIN\nlet airportFeed='+safe('airports')+'\n'+pathlib.Path('dashboard.js').read_text()+'\n'+s[s.index('// HOME-END'):]
+html.write_text(s)

@@ -7,6 +7,7 @@ with sync_playwright() as p:
  errors=[]
  t.on('pageerror',lambda e:errors.append(str(e)))
  t.goto(Path('index.html').resolve().as_uri())
+ t.click('#researchBtn')
  print(errors,t.locator('#summary').inner_text())
  assert t.locator('#list tr').count()==30
  t.click('#sample',timeout=2000)
@@ -52,7 +53,7 @@ with sync_playwright() as p:
  t.fill('#thesis','<img src=x onerror=alert(1)>')
  t.click('#record')
  assert t.locator('#paper img').count()==0
- t.reload()
+ t.reload();t.click('#researchBtn')
  t.get_by_role('button',name='Paper journal').click()
  t.fill('#openTrades input','25')
  assert '$100.00' in t.inner_text('#openTrades')

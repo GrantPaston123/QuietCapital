@@ -8,6 +8,7 @@ with sync_playwright() as p:
  errors=[]
  t.on('pageerror',lambda e:errors.append(str(e)))
  t.goto(Path('index.html').resolve().as_uri())
+ t.click('#researchBtn')
  def tab(k):t.locator('.deskNav [data-mode='+k+']').click()
  def body():return t.inner_text('#desk')
  t.select_option('#instant','1701758')
