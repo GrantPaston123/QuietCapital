@@ -23,3 +23,6 @@ main,nav{width:min(1240px,94%);max-width:none}nav{gap:6px;padding:10px 0;min-hei
 
 #priceDialog{width:min(500px,96%)}#priceDialog button,#bulkKey{margin:5px 0}.homeTools button,#bulkStart{background:#2058e5;color:white;font-weight:bold}.homeTools button:hover{background:#103bb4}
 @media(max-width:640px){.homeTools{width:100%;gap:5px}.homeTools #findStock{width:0;min-width:0;flex:1;padding:11px;font-size:12px}.homeTools button{font-size:12px;padding:11px 8px}}
+@media(max-width:890px){nav{justify-content:space-between}nav .logo{width:auto;order:-2}nav button:last-child{order:-1;margin-left:auto}nav:before{content:'';flex-basis:100%;order:-1}nav button:last-child{order:-2}nav button[data-view]:not(.logo),#saved{flex:auto}}
+@media(max-width:640px){nav button:not(.logo){padding:8px 4px}nav .logo{font-size:19px}.logo svg{width:29px}#segments{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}#segments button{grid-column:span 2}#segments button:nth-last-child(-n+2){grid-column:span 3}#segments button:not([aria-pressed=true]){background:#f5f7fc}.tile span{line-height:14px}.tile div{margin-top:2px}.stockRow{font-size:13px}.colNames{font-size:11px}}
+@media(max-width:360px){nav button:not(.logo){font-size:11px;padding-inline:2px}.stockRow{font-size:11px}.stockRow .company span span{font-size:10px}}
