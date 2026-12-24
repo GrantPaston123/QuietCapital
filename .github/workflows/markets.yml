@@ -1,0 +1,21 @@
+name: Championship markets
+on:
+  workflow_dispatch:
+  push:
+    paths: ['markets.py', '.github/workflows/markets.yml']
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: write
+concurrency: quiet-markets
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - run: python3 markets.py
+      - run: bash publish.sh "Refresh championship markets" markets.json
