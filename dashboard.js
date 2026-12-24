@@ -36,7 +36,7 @@ function renderHome(){
  const sortMove=(a,b)=>priceMove(b)-priceMove(a),buys=r=>insiders(r.ticker).spent
  const rows=marketMode==='Gainers'?pool.filter(r=>priceMove(r)>0).sort(sortMove):marketMode==='Losers'?pool.filter(r=>priceMove(r)<0).sort((a,b)=>sortMove(b,a)):marketMode==='Insider buys'?pool.filter(buys).sort((a,b)=>buys(b)-buys(a)):marketMode==='Quiet moves'?pool.filter(r=>r.f.ratio>=1.5&&Math.abs(priceMove(r))<.02&&quote(r.ticker)?.time.slice(0,10)===date).sort(byActivity):pool.sort(byActivity)
  el('pageTitle').textContent=savedOnly?'Saved stocks':query?'Search results':'Trending small caps'
- el('asOf').textContent=(savedOnly||query?'All sizes':group.length+' tracked companies · $100M–$2B')+'  /  Dec 21, 2026 close'+(Object.keys(personalQuotes).length?' + personal updates':'')
+ el('asOf').textContent=(savedOnly||query?'All sizes':group.length+' tracked companies · $100M–$2B')+' · Saved close Dec 21, 2026 · SEC '+db.asof+(Object.keys(personalQuotes).length?' · Latest personal trade '+stamp(Math.max(...Object.values(personalQuotes).map(z=>Date.parse(z.time)))):'')
  const top=group.slice().sort(sortMove),active=group.filter(r=>r.f.ratio)
  el('tiles').innerHTML=[['Quiet move',active.find(r=>r.f.ratio>=1.5&&Math.abs(priceMove(r))<.02&&quote(r.ticker)?.time.slice(0,10)===date)],['Top gainer',top.find(r=>priceMove(r)>0)],['Biggest decline',top.reverse().find(r=>priceMove(r)<0)]].map(([title,r],i)=>r?`<button class="panel tile" data-stock="${r.ticker}"><span>${title}</span><div><b>${r.ticker}</b> ${i?changeLabel(r):'<strong>'+multiple(r)+'</strong>'}</div>${mini(r)}</button>`:'').join('')
  el('tiles').hidden=!!query||savedOnly
@@ -77,9 +77,11 @@ el('airRefresh').onclick=()=>checkAir(true)
 renderAir();viewPage('home')
 if(location.protocol==='https:'){checkAir();setInterval(()=>{if(!document.hidden)checkAir()},300000)}
 el('bulkStop').onclick=()=>{keyVersion++;token='';el('bulkKey').value='';el('bulkNote').textContent='Stopped. Key cleared.'}
-el('bulkStart').onclick=async()=>{
+el('bulkStart').onclick=()=>refreshQuotes(false)
+async function refreshQuotes(auto){
+ if(el('bulkStart').disabled || (auto&&(!token||document.hidden||!el('autoQuotes').checked)))return
  const note=el('bulkNote'),btn=el('bulkStart')
- token=el('bulkKey').value.trim()||token
+ if(!auto)token=el('bulkKey').value.trim()||token
  el('bulkKey').value=''
  if(!token){note.textContent='Enter a personal key to refresh prices.';return}
  const version=++keyVersion,list=tradingData().filter(smallCap).sort(byActivity)
@@ -87,12 +89,22 @@ el('bulkStart').onclick=async()=>{
  let n=0,failed=0
  try{
  for(const r of list){
-  if(version!==keyVersion)break
+  if(version!==keyVersion||(auto&&(document.hidden||!el("autoQuotes").checked)))break
   note.textContent='Checking '+r.ticker+' · '+n+' updated out of '+list.length
-  try{await requestTicker(r.ticker,version);n++;failed=0;renderHome()}
-  catch{if(++failed>=4)break}
+  try{await requestTicker(r.ticker,version,!auto);n++;failed=0;renderHome()}
+  catch(e){
+    if(e.status===401||e.status===403){
+     el('autoQuotes').checked=false
+     note.textContent='Access denied. Check your Finnhub key and plan. Saved prices retained.'
+     return
+    }
+    if(e.status===429){note.textContent='Rate limit reached. Saved prices retained. Wait before retrying.';return}
+    if(++failed>=4)break
+  }
   await new Promise(done=>setTimeout(done,1200))
  }
  if(version===keyVersion)note.textContent=n+' of '+list.length+' updated. '+(failed>=4?'Paused after four failed checks. Verify your key and limits. ':'')+'Other prices retain their saved timestamps.'
- }finally{btn.disabled=false;draw()}
+ }finally{btn.disabled=false;if(!auto)draw();else renderHome()}
 }
+
+setInterval(()=>refreshQuotes(true),60000)

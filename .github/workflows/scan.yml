@@ -8,7 +8,7 @@ on:
     - cron: '23 0,2 * * 2-6'
 permissions:
   contents: write
-concurrency: quiet-sec
+concurrency: quiet-scan
 jobs:
   refresh:
     if: github.ref == 'refs/heads/main'
@@ -29,11 +29,13 @@ jobs:
           SEC_AGENT: ${{ secrets.SEC_AGENT }}
           QC_FACTS: ${{ github.event.schedule == '23 12,14,16,18,20,22 * * 1-5' && 'yes' || 'no' }}
         run: |
-          if [ -n "$SEC_AGENT" ]; then python3 scan.py && python3 ownership.py; else echo "SEC_AGENT absent. Keeping prior SEC snapshot."; fi
+          if [ -z "$SEC_AGENT" ]; then
+            echo "::warning::SEC_AGENT missing. Filing and ownership snapshots remain dated."
+          else
+            python3 scan.py
+            python3 ownership.py
+          fi
       - name: Publish available updates
         if: always()
         run: |
-          git config user.name "Quiet Capital scan"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add snapshot.json volume.json ownership.json pulse.json
-          git diff --cached --quiet || (git commit -m 'Refresh research feeds' && git push)
+          bash publish.sh "Refresh research feeds" snapshot.json volume.json ownership.json pulse.json

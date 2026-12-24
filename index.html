@@ -61,7 +61,7 @@ main,nav{width:min(1240px,94%);max-width:none}nav{gap:6px;padding:10px 0;min-hei
 <dialog id=priceDialog><div class=row><h2>Refresh small caps</h2><button onclick="el('priceDialog').close()">Close</button></div>
 <p>Check the latest reported prices for all tracked small caps with your personal Finnhub key. Allow about a minute. Your plan may have delays or limits. Your key goes directly to Finnhub and stays in this tab until cleared or reloaded.</p>
 <p>Updated prices get an asterisk. Scenarios for updated stocks reset to the new price. Volume bars and market caps keep their own dates.</p>
-<input type=password id=bulkKey autocomplete=off placeholder="Personal Finnhub key" aria-label="Personal Finnhub key"><button id=bulkStart>Get prices</button> <button id=bulkStop>Stop &amp; clear key</button><p id=bulkNote role=status></p></dialog>
+<label><input type=checkbox id=autoQuotes> Repeat every minute while visible after Get prices. Automatic checks update the list and preserve manual scenarios.</label><br><input type=password id=bulkKey autocomplete=off placeholder="Personal Finnhub key" aria-label="Personal Finnhub key"><button id=bulkStart>Get prices</button> <button id=bulkStop>Stop &amp; clear key</button><p id=bulkNote role=status></p></dialog>
 <div id=tiles></div><div class=layout><div class=panel><div id=segments></div><div id=leaders></div><p id=ranking></p></div>
 <aside><div id=flyCard></div><div class=panel id=signalsToday></div><div class=panel id=outside></div></aside></div></section>
 <section id=flights><div class="row heading"><div><h1>Flight tracker</h1><p>Regional activity · ADSB.lol and FAA</p></div><button id=airRefresh>Check for updates ↻</button></div><p id=airNote role=status></p><div id=airBody></div></section>
@@ -598,7 +598,7 @@ function showMarket(r){
    if(!token){status.textContent='Enter your personal key.';return}
    btn.disabled=true;status.textContent='Checking the latest trade…'
    try{
-    await requestTicker(t,keyVersion)
+    const data=await requestTicker(t,keyVersion)
     draw();status.textContent=priceText(data.c)+' · '+stamp(data.t*1000)+' · applied to scenarios.'
    }catch{status.textContent='No newer verified quote. Check access or enter a broker price on the main screen.'}
    finally{btn.disabled=false}
@@ -606,12 +606,27 @@ function showMarket(r){
 }
 
 let keyVersion=0
-async function requestTicker(t,version){
-    const res=await fetch('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(t),{headers:{'X-Finnhub-Token':token},credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)})
+async function requestTicker(t,version,reset=true){
+    if(version!==keyVersion||!token)throw Error()
+    let res
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        res=await fetchQuote(t)
+        if(res.status<500)break
+      }catch(e){if(attempt)throw e}
+      if(!attempt)await new Promise(done=>setTimeout(done,1800))
+      if(version!==keyVersion)throw Error()
+    }
+    if(!res.ok)throw Object.assign(Error(),{status:res.status})
+    function fetchQuote(t){
+
+      return fetch('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(t),{headers:{'X-Finnhub-Token':token},credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)})
+    }
     const data=await res.json()
     if(version!==keyVersion||!res.ok||![data.c,data.pc,data.t].every(v=>Number.isFinite(v)&&v>0)||data.t*1000<Date.parse(quote(t)?.time||0)||data.t*1000>Date.now()+600000)throw Error()
     personalQuotes[t]={...prices[t],last:data.c,prev:data.pc,time:new Date(data.t*1000).toISOString(),source:'Finnhub'}
-    if(drafts[t])delete drafts[t].price
+    if(reset && drafts[t])delete drafts[t].price
+    return data
 }
 
 // SCENARIOS-END
@@ -722,7 +737,7 @@ function renderHome(){
  const sortMove=(a,b)=>priceMove(b)-priceMove(a),buys=r=>insiders(r.ticker).spent
  const rows=marketMode==='Gainers'?pool.filter(r=>priceMove(r)>0).sort(sortMove):marketMode==='Losers'?pool.filter(r=>priceMove(r)<0).sort((a,b)=>sortMove(b,a)):marketMode==='Insider buys'?pool.filter(buys).sort((a,b)=>buys(b)-buys(a)):marketMode==='Quiet moves'?pool.filter(r=>r.f.ratio>=1.5&&Math.abs(priceMove(r))<.02&&quote(r.ticker)?.time.slice(0,10)===date).sort(byActivity):pool.sort(byActivity)
  el('pageTitle').textContent=savedOnly?'Saved stocks':query?'Search results':'Trending small caps'
- el('asOf').textContent=(savedOnly||query?'All sizes':group.length+' tracked companies · $100M–$2B')+'  /  Dec 21, 2026 close'+(Object.keys(personalQuotes).length?' + personal updates':'')
+ el('asOf').textContent=(savedOnly||query?'All sizes':group.length+' tracked companies · $100M–$2B')+' · Saved close Dec 21, 2026 · SEC '+db.asof+(Object.keys(personalQuotes).length?' · Latest personal trade '+stamp(Math.max(...Object.values(personalQuotes).map(z=>Date.parse(z.time)))):'')
  const top=group.slice().sort(sortMove),active=group.filter(r=>r.f.ratio)
  el('tiles').innerHTML=[['Quiet move',active.find(r=>r.f.ratio>=1.5&&Math.abs(priceMove(r))<.02&&quote(r.ticker)?.time.slice(0,10)===date)],['Top gainer',top.find(r=>priceMove(r)>0)],['Biggest decline',top.reverse().find(r=>priceMove(r)<0)]].map(([title,r],i)=>r?`<button class="panel tile" data-stock="${r.ticker}"><span>${title}</span><div><b>${r.ticker}</b> ${i?changeLabel(r):'<strong>'+multiple(r)+'</strong>'}</div>${mini(r)}</button>`:'').join('')
  el('tiles').hidden=!!query||savedOnly
@@ -763,9 +778,11 @@ el('airRefresh').onclick=()=>checkAir(true)
 renderAir();viewPage('home')
 if(location.protocol==='https:'){checkAir();setInterval(()=>{if(!document.hidden)checkAir()},300000)}
 el('bulkStop').onclick=()=>{keyVersion++;token='';el('bulkKey').value='';el('bulkNote').textContent='Stopped. Key cleared.'}
-el('bulkStart').onclick=async()=>{
+el('bulkStart').onclick=()=>refreshQuotes(false)
+async function refreshQuotes(auto){
+ if(el('bulkStart').disabled || (auto&&(!token||document.hidden||!el('autoQuotes').checked)))return
  const note=el('bulkNote'),btn=el('bulkStart')
- token=el('bulkKey').value.trim()||token
+ if(!auto)token=el('bulkKey').value.trim()||token
  el('bulkKey').value=''
  if(!token){note.textContent='Enter a personal key to refresh prices.';return}
  const version=++keyVersion,list=tradingData().filter(smallCap).sort(byActivity)
@@ -773,15 +790,25 @@ el('bulkStart').onclick=async()=>{
  let n=0,failed=0
  try{
  for(const r of list){
-  if(version!==keyVersion)break
+  if(version!==keyVersion||(auto&&(document.hidden||!el("autoQuotes").checked)))break
   note.textContent='Checking '+r.ticker+' · '+n+' updated out of '+list.length
-  try{await requestTicker(r.ticker,version);n++;failed=0;renderHome()}
-  catch{if(++failed>=4)break}
+  try{await requestTicker(r.ticker,version,!auto);n++;failed=0;renderHome()}
+  catch(e){
+    if(e.status===401||e.status===403){
+     el('autoQuotes').checked=false
+     note.textContent='Access denied. Check your Finnhub key and plan. Saved prices retained.'
+     return
+    }
+    if(e.status===429){note.textContent='Rate limit reached. Saved prices retained. Wait before retrying.';return}
+    if(++failed>=4)break
+  }
   await new Promise(done=>setTimeout(done,1200))
  }
  if(version===keyVersion)note.textContent=n+' of '+list.length+' updated. '+(failed>=4?'Paused after four failed checks. Verify your key and limits. ':'')+'Other prices retain their saved timestamps.'
- }finally{btn.disabled=false;draw()}
+ }finally{btn.disabled=false;if(!auto)draw();else renderHome()}
 }
+
+setInterval(()=>refreshQuotes(true),60000)
 
 // HOME-END
 statusLine();draw()
