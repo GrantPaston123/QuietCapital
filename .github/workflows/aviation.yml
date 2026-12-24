@@ -7,9 +7,10 @@ on:
     - cron: '11,41 * * * *'
 permissions:
   contents: write
-concurrency: quiet-sec
+concurrency: quiet-aviation
 jobs:
   traffic:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -18,7 +19,4 @@ jobs:
           ref: main
       - run: python3 aviation.py
       - run: |
-          git config user.name "Quiet Capital scan"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add airports.json
-          git diff --cached --quiet || (git commit -m 'Refresh regional air traffic' && git push)
+          bash publish.sh "Refresh regional air traffic" airports.json

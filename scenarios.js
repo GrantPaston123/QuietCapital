@@ -120,7 +120,7 @@ function showMarket(r){
    if(!token){status.textContent='Enter your personal key.';return}
    btn.disabled=true;status.textContent='Checking the latest trade…'
    try{
-    await requestTicker(t,keyVersion)
+    const data=await requestTicker(t,keyVersion)
     draw();status.textContent=priceText(data.c)+' · '+stamp(data.t*1000)+' · applied to scenarios.'
    }catch{status.textContent='No newer verified quote. Check access or enter a broker price on the main screen.'}
    finally{btn.disabled=false}
@@ -128,10 +128,25 @@ function showMarket(r){
 }
 
 let keyVersion=0
-async function requestTicker(t,version){
-    const res=await fetch('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(t),{headers:{'X-Finnhub-Token':token},credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)})
+async function requestTicker(t,version,reset=true){
+    if(version!==keyVersion||!token)throw Error()
+    let res
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        res=await fetchQuote(t)
+        if(res.status<500)break
+      }catch(e){if(attempt)throw e}
+      if(!attempt)await new Promise(done=>setTimeout(done,1800))
+      if(version!==keyVersion)throw Error()
+    }
+    if(!res.ok)throw Object.assign(Error(),{status:res.status})
+    function fetchQuote(t){
+
+      return fetch('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(t),{headers:{'X-Finnhub-Token':token},credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)})
+    }
     const data=await res.json()
     if(version!==keyVersion||!res.ok||![data.c,data.pc,data.t].every(v=>Number.isFinite(v)&&v>0)||data.t*1000<Date.parse(quote(t)?.time||0)||data.t*1000>Date.now()+600000)throw Error()
     personalQuotes[t]={...prices[t],last:data.c,prev:data.pc,time:new Date(data.t*1000).toISOString(),source:'Finnhub'}
-    if(drafts[t])delete drafts[t].price
+    if(reset && drafts[t])delete drafts[t].price
+    return data
 }

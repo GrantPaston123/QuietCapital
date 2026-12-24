@@ -49,14 +49,18 @@ def fetch(cik,kind):
     if os.getenv('QC_CACHE'):
         return json.loads((pathlib.Path(os.environ['QC_CACHE'])/f'{cik}-{kind}').read_bytes())
     prefix='submissions' if kind=='s' else 'api/xbrl/companyfacts'
-    time.sleep(.55)
-    req=net.Request(f'https://data.sec.gov/{prefix}/CIK{cik:010}.json',headers={'User-Agent':os.environ['SEC_AGENT']})
-    try:
-        with net.urlopen(req,timeout=18) as f:return json.load(f)
-    except net.HTTPError as e:
-        if e.code in (403,429):
-            print('SEC request denied. Stopping this scan. Check runner access and SEC_AGENT.')
-        raise
+    req=net.Request(f'https://data.sec.gov/{prefix}/CIK{cik:010}.json',headers={'User-Agent':os.environ['SEC_AGENT'].strip()})
+    for attempt in range(3):
+        time.sleep((.55,2,5)[attempt])
+        try:
+            with net.urlopen(req,timeout=18) as f:return json.load(f)
+        except net.HTTPError as e:
+            if e.code in (403,429):
+                print('::warning::SEC denied access. Stopping immediately and retaining saved data.')
+                raise
+            if e.code<500 or attempt==2:raise
+        except (net.URLError,TimeoutError):
+            if attempt==2:raise
 def main():
     previous={r['cik']:r for r in json.loads((root/'snapshot.json').read_text())['rows']}
     rows=[];failed=[];unavailable=[]
