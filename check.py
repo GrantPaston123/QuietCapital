@@ -1,0 +1,39 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+ p=b.new_page(viewport={'width':1260,'height':900})
+ p.set_default_timeout(2500)
+ errors=[]
+ p.on('pageerror',lambda e:errors.append(str(e)))
+ def route(r):
+  f=Path(r.request.url.split('/')[-1].split('?')[0])
+  if f.is_file(): r.fulfill(path=f,headers={'Access-Control-Allow-Origin':'*'})
+  else:r.abort()
+ p.route('**/*',route)
+ p.goto('https://localhost/index.html')
+ p.wait_for_timeout(600)
+ print(errors,p.locator('body').inner_text()[:820],flush=True)
+ assert p.locator("#today").is_visible()
+ p.locator('#topMarket').click()
+ print(p.locator('#coverage').inner_text(),p.locator('#contracts').inner_text()[:290],flush=True)
+ p.select_option('#bookSort',label='Most active')
+ p.locator('[data-book]').filter(visible=True).first.click()
+ p.fill('#plan2 [name=target]','80')
+ p.click('#plan2 button[type=submit]')
+ p.select_option('#bookSort',label='My plans')
+ assert p.locator('#contracts [data-book]').count()==1
+ p.click('#sports summary')
+ p.click('[data-league=NBA]')
+ p.click('nav button.current:not(.logo)')
+ p.click('nav button[data-view=today]:not(.logo)')
+ p.fill('#dailySearch','GPRO')
+ p.click('#stockFeed [data-pin]')
+ p.click('#stockFeed [data-look]')
+ print('research',p.locator('#instant option:checked').inner_text())
+ p.set_viewport_size({'width':375,'height':800})
+ for k in ['today','predictions','home','flights']:
+  p.locator('nav [data-view='+k+']:not(.logo)').click()
+  print(k,p.evaluate('document.body.scrollWidth'))
+  assert p.evaluate("document.body.scrollWidth")<=375
+ assert not errors,errors

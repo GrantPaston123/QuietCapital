@@ -69,12 +69,12 @@ async function checkAir(manual=false){
  const v=await res.json()
  if(!v.regions||!Object.values(v.regions).every(r=>r.samples?.length&&r.samples.every(s=>s.length===3&&s.every(Number.isFinite))))throw Error()
  const latest=v=>Math.max(...Object.values(v.regions).map(r=>r.samples.at(-1)[0]))
- if(latest(v)>=latest(airportFeed)){airportFeed=v;renderAir()}
+ if(latest(v)>=latest(airportFeed)){airportFeed=v;renderAir();window.dispatchEvent(new Event('feedsready'))}
  note.textContent=manual?'Checked the latest published sample.':''
  }catch{note.textContent='Using saved observations. Update unavailable.'}
 }
 el('airRefresh').onclick=()=>checkAir(true)
-renderAir();viewPage('home')
+renderAir();viewPage('today')
 if(location.protocol==='https:'){checkAir();setInterval(()=>{if(!document.hidden)checkAir()},300000)}
 el('bulkStop').onclick=()=>{keyVersion++;token='';el('bulkKey').value='';el('bulkNote').textContent='Stopped. Key cleared.'}
 el('bulkStart').onclick=()=>refreshQuotes(false)

@@ -1,0 +1,233 @@
+(()=>{
+'use strict'
+const $=el, safe=esc, enc=encodeURIComponent, clock=()=>Date.now(), hours=d=>(clock()-Date.parse(d))/36e5
+const when=d=>d&&Number.isFinite(Date.parse(d))?new Date(d).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'unavailable'
+const num=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:1}), pctg=n=>(n*100).toFixed(1)+'%', cents=x=>+(x*100).toFixed(2)+'¢'
+const link=(url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`
+let data={},filter='Rising',venue='Both venues',limit=6,count=12,stocks=[],books=[],loading=false,error=false
+let saved={}
+try{saved=JSON.parse(localStorage.getItem('qc.brief.1'))||{}}catch{}
+function persist(){try{localStorage.setItem('qc.brief.1',JSON.stringify(saved));return true}catch{return false}}
+function choices(id,current,change){
+ for(let b of $(id).children){
+  b.classList.toggle('active',b.textContent===current)
+  b.setAttribute('aria-pressed',String(b.textContent===current))
+  b.onclick=()=>{change(b.textContent);choices(id,b.textContent,change);paint()}
+ }
+}
+const valid=t=>/^[A-Z][A-Z0-9.-]{0,8}$/.test(t)
+function rankStocks(){
+ const items=new Map()
+ function add(t,name){
+  if(!items.has(t))items.set(t,{t,name:name||t,score:0})
+  return items.get(t)
+ }
+ const days=Object.keys(data.days||{}).sort(),today=days.at(-1),yesterday=days.at(-2)
+ const comparable=days.length>1&&Date.parse(today)-Date.parse(yesterday)===86400000&&today===new Date().toISOString().slice(0,10)
+ for(const r of tradingData())add(r.ticker,r.name).stock=r
+ for(const [t,n,cap,rank] of pulse.twits?.small||[]){
+  if(!valid(t))continue
+  const x=add(t,n);x.tw=rank;x.cap=cap
+  if(hours(pulse.twits.asof)<26)x.score+=3
+ }
+ let mentions=data.mentions
+ if(!mentions){
+  const src=[pulse.wsb,pulse.stocks].filter(Boolean).sort((a,b)=>Date.parse(b.asof)-Date.parse(a.asof))[0]
+  if(src)mentions={at:src.asof,rows:Object.fromEntries(Object.entries(src.items).map(([t,[,n,p]])=>[t,[n,p,t]])),fallback:true}
+ }
+ for(const [t,[n,p,name]] of Object.entries(mentions?.rows||{})){
+  if(!valid(t))continue
+  const x=add(t,name.replaceAll('&amp;','&'))
+  Object.assign(x,{n,p,at:mentions.at,fallback:mentions.fallback})
+  x.up=!/\b(ETF|ETN|fund)\b/i.test(name)&&p!=null&&n>=5&&n>=2*p&&hours(x.at)<26
+  x.newDay=x.up&&comparable&&data.days[today].includes(t)&&!data.days[yesterday].includes(t)
+  if(x.up&&t.length<=2)x.ambiguous=true
+  if(x.up)x.score+=Math.min(6,Math.log2((n+1)/(p+1)))+Math.min(2,n/50)
+ }
+ for(const [t,[views,base,date,page]] of Object.entries(data.wiki?.rows||{})){
+  if(!valid(t)||!base)continue
+  const x=add(t),day=date.slice(0,4)+'-'+date.slice(4,6)+'-'+date.slice(6)
+  Object.assign(x,{views,base,day,page})
+  x.read=hours(day)<96&&views>=30&&views/base>=1.5
+  if(x.read)x.score+=Math.min(5,views/base)
+ }
+ for(const [t,x] of items){
+  const analysts=targets[t]?.[0]
+  x.quiet=x.score>0&&analysts!=null&&analysts<=3
+  if(x.quiet)x.score+=1
+  if(x.score&&x.stock?.f.ratio>=1.5&&hours(Object.keys(volume).sort().at(-1))<100)x.score+=1
+ }
+ return [...items.values()].sort((a,b)=>b.score-a.score||(b.n||0)-(a.n||0))
+}
+function why(x){
+ let lines=[]
+ if(x.n!=null)lines.push(`${num(x.n)} ${x.fallback?'forum':'Reddit'} mentions${x.p!=null?' vs '+num(x.p)+' a day earlier':''} · ${when(x.at)}`)
+ if(x.tw)lines.push('#'+x.tw+' on Stocktwits · '+when(pulse.twits.asof))
+ if(x.views!=null)lines.push(num(x.views)+' Wikipedia views vs '+num(x.base)+' typical · '+x.day)
+ return lines
+}
+const pinned=x=>x.stock?x.stock.pref.star:saved['s:'+x.t]
+function stockCard(x,i){
+ const r=x.stock,z=quote(x.t),p=x.p,n=x.n,base=Math.max(p,n,1)
+ return `<article class="sheet">
+ <div class="lineup"><div><b class="stockName">${x.t}</b> &nbsp; ${x.newDay?'<span class="tag">New today</span>':x.quiet?'<span class="tag">Thin coverage*</span>':x.score===0?'<span class="tag warn">Watch only</span>':''}</div>
+ <button class="pin" aria-label="Save ${x.t}" aria-pressed="${!!pinned(x)}" data-pin="${i}">${pinned(x)?'★':'☆'}</button></div>
+ <div class="lineup"><b>${safe(x.name)}</b>${n!=null&&p!=null?`<div class="bars" aria-label="Previous and current mentions"><i style="height:${Math.max(2,34*p/base)}px"></i><i style="height:${Math.max(2,34*n/base)}px"></i></div>`:''}</div>
+ ${why(x).map(l=>'<p>'+safe(l)+'</p>').join('')}
+ ${x.quiet?'<p>*'+targets[x.t][0]+' analysts in the Dec 21, 2026 sample. Coverage can change.</p>':''}
+ ${r?'<p>'+(r.f.ratio?r.f.ratio.toFixed(2)+'× usual off-exchange trading · '+Object.keys(volume).sort().at(-1):'Volume unavailable')+(insiders(x.t).spent?' · '+usd0(insiders(x.t).spent)+' insider buys through '+safe(ownership.asof):'')+'</p>':''}
+ 
+ ${x.ambiguous?'<p>Short ticker. Check whether posts actually refer to this company.</p>':''}
+ <div class="lineup">${z?'<span>'+priceText(z.last)+' · '+when(z.time)+'</span>':''}
+ ${r?`<button class="jump" data-look="${i}">Research ${x.t} →</button>`:link('https://finance.yahoo.com/quote/'+enc(x.t)+'/','Quote & news')}
+ ${x.page?link('https://en.wikipedia.org/wiki/'+enc(x.page),'Article'):link('https://www.reddit.com/search/?q='+enc('$'+x.t)+'&sort=new','Posts')}</div></article>`
+}
+function showStocks(){
+ const q=$('dailySearch').value.trim().toLowerCase()
+ const pool=stocks.filter(x=>q?(x.name+' '+x.t).toLowerCase().includes(q):filter==='Saved'?pinned(x):filter==='Readers'?x.read:filter==='Under the radar'?x.quiet:filter==='New today'?x.newDay:x.score>0)
+ $('stockFeed').innerHTML=pool.slice(0,limit).map(x=>stockCard(x,stocks.indexOf(x))).join('')||'<p class="sheet">'+(filter==='New today'&&!q?'New means doubled mentions today but not yesterday (UTC). Two daily scans are needed. No matches yet.':filter==='Saved'&&!q?'Tap a star to keep a ticker here.':'No matches in the available data. Try another filter or search.')+'</p>'
+ $('moreStocks').hidden=pool.length<=limit
+}
+function rankBooks(){
+ const rows=[]
+ for(const src of ['Kalshi','Polymarket']){
+  for(const r of data[src]?.rows||[]){
+   if(!(r.a>r.b&&r.a<1&&r.b>0))continue
+   for(const side of ['YES','NO']){
+    const a=side==='YES'?r.a:1-r.b,b=side==='YES'?r.b:1-r.a
+    const ref=r.prev==null?null:side==='YES'?r.prev:1-r.prev
+    const key=src+':'+r.id+':'+side,plan=saved[key],age=hours(r.seen)
+    const fresh=age>=0&&age<.5&&hours(r.end)<0
+    const gap=(a-b)/a,move=ref==null?null:ref/a-1
+    const liquid=fresh&&gap<=.030001&&r.v>=1000&&a>=.1&&a<=.90&&hours(r.end)<-1
+    const dip=liquid&&move>=.049999&&move<=.30
+    const edge=liquid&&plan&&+plan.score>=8&&plan.event&&plan.fair/100>=a*1.05
+    rows.push({...r,a,b,side,src,ref,key,plan,fresh,gap,move,liquid,dip,edge})
+   }
+  }
+ }
+ return rows.sort((x,y)=>Number(!!y.edge)-Number(!!x.edge)||Number(y.dip)-Number(x.dip)||Number(y.fresh)-Number(x.fresh)||y.v-x.v)
+}
+const details=x=>x.src==='Kalshi'?'https://external-api.kalshi.com/trade-api/v2/markets/'+enc(x.id):'https://polymarket.com/'+(x.slug?'event/'+enc(x.slug)+'/':'market/')+enc(x.market)
+const refLabel=x=>x.src==='Kalshi'?'Previous trade price':'Estimated price 24h ago'
+const volumeLabel=x=>num(x.v)+(x.src==='Kalshi'?' contracts':' USD')+' in 24h'
+function bookCard(x){
+ return `<article class="sheet"><div class="lineup"><small>${x.src} · ${x.side}</small><span class="tag ${x.fresh?'':'warn'}">${!x.fresh?'Outdated':x.edge?'Below your estimate':x.dip?'Price dip':x.liquid?'Active':'Check liquidity'}</span></div>
+ <h3>${safe(x.title)}</h3>${x.src==='Kalshi'?'<small>'+safe(x.id)+'</small>':''}
+ ${x.plan?'<p>'+safe(x.plan.event||'Saved')+' · '+safe(x.plan.review||'No review date')+(x.fresh&&x.plan.target&&x.b*100>=Number(x.plan.target)?' · Bid reached target':'')+'</p>':''}<div class="lineup"><b>Buy ${cents(x.a)}</b><b>Sell ${cents(x.b)}</b><span>Gap ${pctg(x.gap)}</span></div>
+ <p>${x.ref?`${refLabel(x)} · ${cents(x.ref)}<br>`:''}${volumeLabel(x)} · Checked ${when(x.seen)}</p>
+ <div class="lineup"><button class="jump" data-book="${books.indexOf(x)}">See the math →</button><span>Ends ${when(x.end)}</span></div></article>`
+}
+function showBooks(){
+ const q=$('lookup').value.toLowerCase().trim(),sort=$('bookSort').value,side=$('outcome').value
+ let pool=books.filter(x=>(venue==='Both venues'||x.src===venue)&&(side==='Both sides'||side===x.side)&&(x.title+' '+x.id).toLowerCase().includes(q))
+ if(sort==='Price dips')pool=pool.filter(x=>x.dip)
+ if(sort==='Below my estimate')pool=pool.filter(x=>x.edge)
+ if(sort==='My plans')pool=pool.filter(x=>x.plan)
+ if(sort==='Most active')pool.sort((x,y)=>Number(y.fresh)-Number(x.fresh)||y.v-x.v)
+ if(sort==='Ending soon')pool=pool.filter(x=>x.fresh).sort((x,y)=>Date.parse(x.end)-Date.parse(y.end))
+ $('coverage').textContent=['Kalshi','Polymarket'].map(k=>{
+ const d=data[k];return d?k+' · '+num(d.count)+' scanned'+(d.complete?'':' (partial)')+' · '+num(d.rows.length)+' shown · '+when(d.at):k+' unavailable'
+ }).join('  /  ')+' · '+pool.length+' matching sides. Volume units differ. Prices older than 30 minutes are excluded from dips. A past price is not fair value.'
+ $('contracts').innerHTML=pool.slice(0,count).map(bookCard).join('')||'<div class="sheet"><b>No matching contracts</b><p>Try Most active, clear the search, or open the championship tracker below. Below my estimate needs a saved catalyst, conviction of 8+ and a fair price at least 5% above the ask.</p><button id="resetPool">See active markets</button></div>'
+ $('moreBooks').hidden=pool.length<=count
+ $('bookFeed').innerHTML=books.filter(x=>x.dip||x.edge).slice(0,2).map(bookCard).join('')||'<div class="sheet"><h3>No qualifying dips right now</h3><p>We skip old quotes and wide gaps between buy and sell prices. Check the full list for coverage.</p><button class="jump" id="browse">Browse markets →</button></div>'
+}
+function peek(x){
+ const dialog=$('peek')
+ dialog.innerHTML=`<div class="lineup"><small>${x.src} · ${x.side} · Paper plan</small><button id="closePlan">Close ×</button></div><h2>${safe(x.title)}</h2>
+ <p>${x.fresh?'Snapshot':'Outdated snapshot'} · ${when(x.seen)} · ${link(details(x),'Source & rules')}</p>
+ <div class="math"><b>Buy at ${cents(x.a)} · Sell now at ${cents(x.b)}</b>
+ <p>Selling immediately would lose ${pctg(x.gap)} before fees. A losing contract can cost your entire stake.</p>
+ ${[5,10].map(n=>'<b>+'+n+'%</b> needs a buyer at '+(x.a*(1+n/100)>1?'more than $1 (impossible)':cents(Math.ceil(x.a*(1+n/100)*10000-1e-8)/10000))+'<br>').join('')}
+ <p>Illustrations before fees, available size and price increments. A return to an old price is never assured. NO prices are inferred from YES.</p></div>
+ <form id="plan2"><label class="full">What news could move this price?<input name="event" maxlength="130" placeholder="A game, ruling or data release"></label>
+ <label>Review on<input name="review" type="date"></label><label>Conviction / 10<input name="score" type="number" min="1" max="10"></label>
+ <label>My fair price ¢<input name="fair" type="number" min="0" max="100" step="any"></label><label>Exit target ¢<input name="target" type="number" min="0" max="100" step="any"></label>
+ <label>Entry ¢<input name="entry" type="number" min=".01" max="100" step="any"></label><label>Round-trip costs ¢ / share<input name="cost" type="number" min="0" step="any" placeholder="Optional"></label>
+ <div id="net" class="full"></div><button type="submit">Save locally</button><button id="drop" type="button">Remove</button></form><p id="response">Saved in this browser only. Check the exact rules and order book before acting.</p>`
+ const form=$('plan2')
+ for(const field of form.elements)if(field.name)field.value=x.plan?.[field.name]??(field.name==='entry'?+(100*x.a).toFixed(3):'')
+ $('closePlan').onclick=()=>dialog.close()
+ form.oninput=()=>{
+ const {entry,target,cost,fair}=Object.fromEntries(new FormData(form))
+ $('net').textContent=(fair?'Your estimate minus ask: '+cents(fair/100-x.a)+' · ':'')+(entry>0&&target?'At target: '+pctg((target-entry-Number(cost))/entry)+(cost?' after entered costs':' before fees'):'')
+ }
+ form.oninput()
+ function write(remove){
+ if(remove)delete saved[x.key]
+ else saved[x.key]={...Object.fromEntries(new FormData(form)),title:x.title}
+ if(!persist()){$('response').textContent='Storage unavailable.';return}
+ dialog.close();paint()
+ }
+ form.onsubmit=e=>{e.preventDefault();write(false)}
+ $('drop').onclick=()=>write(true)
+ dialog.showModal()
+}
+function paint(){
+ stocks=rankStocks();books=rankBooks()
+ const top=stocks.find(x=>x.score),dip=books.find(x=>x.dip),air=Object.values(airportFeed.regions).map(x=>x.samples.at(-1)).filter(Boolean)
+ const ts=Math.max(...air.map(s=>s[0])),batch=air.filter(s=>ts-s[0]<900)
+ $('briefDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
+ $('quick').innerHTML=`<button id="topStock"><small>Attention leader ↗</small><strong>${top?.t||'No fresh signal'}</strong><span>${top?safe(why(top)[0]):'Wait for a new scan'}</span></button>
+ <button id="topMarket"><small>Prediction markets ↗</small><strong>${books.filter(x=>x.dip).length} price dips</strong><span>${dip?'5–30% back to a past price, before costs':'No fresh matches'} · Both venues</span></button>
+ <button id="topAir"><small>Regional flights ↗</small><strong>${batch.reduce((a,b)=>a+b[1],0)} aircraft</strong><span>${batch.length} regions · ${when(batch.length?new Date(ts*1000).toISOString():null)}</span></button>`
+ $('topStock').onclick=()=>{$('dailySearch').value=top?.t||'';showStocks();$('stockFeed').scrollIntoView({block:'center'})}
+ $('topAir').onclick=()=>viewPage('flights')
+ $('topMarket').onclick=()=>openMarkets('Price dips')
+ const buys=stocks.filter(x=>x.stock&&insiders(x.t).spent).sort((x,y)=>insiders(y.t).spent-insiders(x.t).spent).slice(0,3)
+ $('sideBrief').innerHTML=`<div class="sheet"><small>SEC · 30 days to ${safe(ownership.asof)}</small><h3>Who bought shares?</h3>${buys.map(x=>`<div class="lineup"><button class="jump" data-look="${stocks.indexOf(x)}">${x.t} →</button><b>${usd0(insiders(x.t).spent)}</b></div>`).join('')||'<p>No purchases found.</p>'}<p>Reported insider purchases can include private deals.</p></div>
+ <div class="sheet"><small>Reading the signals</small><p>More posts can mean bad news. Compare customer interest with trading activity and filings. Flight counts cover whole regions and cannot identify a company or a deal.</p><p>${error?'Radar update unavailable. Using saved feeds.':loading?'Checking feeds…':'Reddit · '+when(data.mentions?.at)+'<br>Stocktwits · '+when(pulse.twits?.asof)}</p></div>`
+ $('sources').innerHTML=`<p>Rising ranks doubled Reddit mentions (at least 5), trending small caps on Stocktwits and 1.5× usual Wikipedia views (at least 30). Bigger jumps, thin analyst coverage and unusual trading add weight. This measures attention, not future returns. External symbols may include funds. Under the radar uses at most three analysts in a limited Dec 21, 2026 sample. Missing coverage never counts as zero.</p>
+ <p>${link('https://apewisdom.io/api/','ApeWisdom')} · up to 500 symbols · ${when(data.mentions?.at)}. Fallback forum counts come from a single subreddit. Wikipedia compares a completed day with the previous 14-day median · ${when(data.wiki?.at)}. SEC filings through ${safe(db.asof)}. FINRA volume through ${Object.keys(volume).sort().at(-1)}.</p>
+ <p>Price dips need 1,000 in 24h volume (contracts on Kalshi, dollars on Polymarket), a buy price of 10–90¢, a gap of at most 3%, over one hour left, and 5–30% upside if a reference price returns. Polymarket uses last trade minus reported daily change. Kalshi uses previous price. Prices can fall further. Up to 1,250 active two-sided binary markets per venue, excluding Kalshi combinations. Checks are scheduled every 20 minutes and may be delayed.</p>`
+ showStocks();showBooks()
+}
+function openMarkets(mode){
+ $('bookSort').value=mode;$('lookup').value='';$('outcome').selectedIndex=0
+ $('venue').firstElementChild.click();viewPage('predictions')
+}
+async function refreshBrief(){
+ if(loading)return
+ loading=true;$('reloadFeed').disabled=true;$('reloadFeed').textContent='Checking…'
+ try{
+ const r=await fetch('https://raw.githubusercontent.com/GrantPaston123/QuietCapital/main/radar.json',{cache:'no-store',signal:AbortSignal.timeout(18000)})
+ if(!r.ok)throw Error()
+ const d=await r.json()
+ if(!d.mentions&&!d.Kalshi&&!d.Polymarket)throw Error()
+ data=d;error=false
+ }catch{error=true}
+ finally{loading=false;$('reloadFeed').disabled=false;$('reloadFeed').textContent='↻ Refresh';paint()}
+}
+choices('stockFilters',filter,v=>{filter=v;limit=6;$('dailySearch').value=''})
+choices('venue',venue,v=>{venue=v;count=12})
+$('allStocks').onclick=()=>discover(false)
+$('allBooks').onclick=()=>openMarkets('Most active')
+$('dailySearch').oninput=()=>{limit=6;showStocks()}
+$('moreStocks').onclick=()=>{limit+=8;showStocks()}
+$('moreBooks').onclick=()=>{count+=16;showBooks()}
+$('lookup').oninput=()=>{count=12;if($('lookup').value)$('bookSort').value='Most active';showBooks()}
+$('bookSort').onchange=$('outcome').onchange=()=>{count=12;showBooks()}
+$('reloadFeed').onclick=()=>{refreshBrief();updateSignals().then(paint);checkAir().then(paint)}
+$('pmCheck').addEventListener('click',refreshBrief)
+function handle(e){
+ const btn=e.target.closest('button');if(!btn)return
+ const {book,look,pin}=btn.dataset
+ if(book!=null)peek(books[book])
+ if(look!=null){deskMode='overview';chooseSignal(stocks[look].t);viewPage('research')}
+ if(pin!=null){
+ const x=stocks[pin]
+ if(x.stock){x.stock.pref.star=!x.stock.pref.star;save();draw()}
+ else{saved['s:'+x.t]=!pinned(x);persist()}
+ paint()
+ }
+ if(btn.id==='browse'||btn.id==='resetPool')openMarkets('Most active')
+}
+$('today').onclick=$('wide').onclick=handle
+document.querySelector('nav').addEventListener('click',paint)
+setInterval(()=>{if(!document.hidden)refreshBrief()},300000)
+setInterval(()=>{if(!document.hidden)paint()},60000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){paint();refreshBrief()}})
+window.addEventListener('feedsready',paint)
+paint();refreshBrief()
+})()

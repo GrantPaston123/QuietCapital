@@ -1,0 +1,14 @@
+name: Brief browser checks
+on:
+  push:
+    paths: ['brief.js','brief.css','check.py','.github/workflows/brief-test.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+      - run: pip install playwright
+      - run: python check.py
