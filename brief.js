@@ -90,17 +90,17 @@ function stockCard(x,i){
 }
 function stockMath(x){
  const d=$('peek'),z=quote(x.t)
- d.innerHTML=`<div class="lineup"><small>${x.t} · Price scenarios</small><button id="closePlan">Close ×</button></div>
+ d.innerHTML=`<div class="lineup"><small>${x.t} · Price scenarios</small><button id="qcClosePlan">Close ×</button></div>
  <h2>${safe(x.name)}</h2><p>These are hypothetical price moves in either direction. Attention alone cannot predict the next move.</p>
- <label>Starting share price ($) <input type="number" step="any" min="0" id="startPrice" placeholder="Enter a quote"></label>
- <p>${z?'Initial price from '+when(z.time)+'. ':''}${link('https://finance.yahoo.com/quote/'+enc(x.t)+'/','Check latest price')}</p><div id="ranges" class="math"></div>
+ <label>Starting share price ($) <input type="number" step="any" min="0" id="qcStartPrice" placeholder="Enter a quote"></label>
+ <p>${z?'Initial price from '+when(z.time)+'. ':''}${link('https://finance.yahoo.com/quote/'+enc(x.t)+'/','Check latest price')}</p><div id="qcRanges" class="math"></div>
  <p>Before taxes and fees. Losses can exceed 10%.</p>`
- $('closePlan').onclick=()=>d.close()
- const field=$('startPrice')
+ $('qcClosePlan').onclick=()=>d.close()
+ const field=$('qcStartPrice')
  field.value=z?.last||''
  field.oninput=()=>{
  const price=Number(field.value)
- $('ranges').innerHTML=price>0?[10,5,0,-5,-10].map(n=>'<div class="lineup"><span>'+(n>0?'+':'')+n+'%</span><b>$'+(price*(1+n/100)).toFixed(price<1?4:2)+'</b></div>').join(''):'Enter a positive price to compare outcomes.'
+ $('qcRanges').innerHTML=price>0?[10,5,0,-5,-10].map(n=>'<div class="lineup"><span>'+(n>0?'+':'')+n+'%</span><b>$'+(price*(1+n/100)).toFixed(price<1?4:2)+'</b></div>').join(''):'Enter a positive price to compare outcomes.'
  }
  field.oninput();d.showModal()
 }
@@ -158,7 +158,7 @@ function showBooks(){
 }
 function peek(x){
  const dialog=$('peek')
- dialog.innerHTML=`<div class="lineup"><small>${x.src} · ${x.side} · Paper plan</small><button id="closePlan">Close ×</button></div><h2>${safe(x.title)}</h2>
+ dialog.innerHTML=`<div class="lineup"><small>${x.src} · ${x.side} · Paper plan</small><button id="qcClosePlan">Close ×</button></div><h2>${safe(x.title)}</h2>
  <p>${x.fresh?'Snapshot':'Outdated snapshot'} · ${when(x.seen)} · ${link(details(x),'Source & rules')}</p>
  <div class="math"><b>Buy at ${cents(x.a)} · Sell now at ${cents(x.b)}</b>
  <p>Selling immediately would lose ${pctg(x.gap)} before fees. A losing contract can cost your entire stake.</p>
@@ -171,7 +171,7 @@ function peek(x){
  <div id="net" class="full"></div><button type="submit">Save locally</button><button id="drop" type="button">Remove</button></form><p id="response">Saved in this browser only. Check the exact rules and order book before acting.</p>`
  const form=$('plan2')
  for(const field of form.elements)if(field.name)field.value=x.plan?.[field.name]??(field.name==='entry'?+(100*x.a).toFixed(3):'')
- $('closePlan').onclick=()=>dialog.close()
+ $('qcClosePlan').onclick=()=>dialog.close()
  form.oninput=()=>{
  const {entry,target,cost,fair}=Object.fromEntries(new FormData(form))
  $('net').textContent=(fair?'Your estimate minus ask: '+cents(fair/100-x.a)+' · ':'')+(entry>0&&target?'At target: '+pctg((target-entry-Number(cost))/entry)+(cost?' after entered costs':' before fees'):'')
