@@ -48,3 +48,25 @@ body button:hover,body .btn:hover{color:#005948;background:#e6f3e9}
 #today summary,#sports>summary{font-weight:bold;color:var(--ink)}
 @media(max-width:850px){.briefGrid{grid-template-columns:1fr;gap:0}#quick button{padding:5px 14px}#quick strong{font-size:23px}#contracts{grid-template-columns:1fr}}
 @media(max-width:620px){#quick{grid-template-columns:1fr 1fr;padding:14px 3px}#quick button:first-child{grid-column:1/-1;border-bottom:1px solid #ffffff38;padding-bottom:12px;margin-bottom:8px}#quick button:nth-child(2){border:0}#quick span{font-size:12px}#quick small{font-size:10px}#quick strong{font-size:21px;margin:5px 0}.choices button,.briefHead button{padding:8px 10px;font-size:12px}.sheet,#peek{padding:14px}.briefHead{margin:15px 0 10px}#today h2{font-size:21px}nav button:not(.logo){font-size:12px;padding:8px 4px}nav{gap:2px}#bookSort{flex:1}#today .sheet p{font-size:13px}}
+body:not([data-screen=pounce]) #pounce,body:not([data-screen=tapeView]) #tapeView{display:none!important}
+#pounce h1,#tapeView h1{font:normal clamp(38px,5vw,58px)/1.08 Georgia,serif;letter-spacing:-2px;margin:4px 0}
+#pounce small,#tapeView small{font:600 12px monospace;letter-spacing:1px;text-transform:uppercase;color:var(--green)}
+#qcRule,#tapeView>p{color:var(--dim);max-width:82ch}
+#qcPicks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:20px 0}
+#qcPicks>div{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:white}
+#qcPicks .sheet{margin:0;border:0;border-radius:0;padding:15px}
+#qcPicks .rank{background:#e6efe8;padding:10px 15px;display:flex;align-items:center;gap:14px;font-size:13px;font-weight:600}
+#qcPicks>div:nth-child(-n+3) .rank{background:var(--ink);color:var(--lime)}
+#qcPicks .rank b{font:24px Georgia,serif}
+#qcSymbolForm{display:flex;gap:6px;max-width:100%}
+#qcTicker{width:230px;min-width:0;text-transform:uppercase}
+#qcSymbolForm button{background:var(--ink);color:white}
+#qcChartTitle{letter-spacing:-.6px;margin:0;overflow-wrap:anywhere}
+#qcPeriods{margin:20px 0}
+#qcPeriods button.active{background:var(--ink);color:white}
+#qcChart{height:clamp(340px,54vh,560px);width:100%;background:white}
+#qcChart iframe{border:none;width:100%;height:100%}
+#qcFast button,#qcPeriods button{font-weight:600;border-radius:18px}
+#qcLinks a{font-size:14px}
+@media(max-width:1000px){#qcPicks{grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:3px}nav button:not(.logo){padding:8px 6px;font-size:12px}}
+@media(max-width:720px){#qcPicks{grid-template-columns:1fr}#qcPeriods{justify-content:space-between;gap:1px}#qcPeriods button{padding:8px 5px;font-size:12px}#tapeView .sheet{padding:12px}nav{display:grid;grid-template-columns:repeat(4,1fr)}nav .logo{grid-column:span 3}nav:before{display:none}nav button:last-child{order:-2}nav button:not(.logo){padding:9px 2px}}

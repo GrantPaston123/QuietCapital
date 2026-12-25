@@ -15,6 +15,20 @@ with sync_playwright() as pw:
  p.wait_for_function("document.getElementById('coverage').textContent.includes('scanned')",timeout=8000)
  print(errors,p.locator('body').inner_text()[:820],flush=True)
  assert p.locator("#today").is_visible()
+ p.click('nav [data-view=pounce]')
+ assert 0<p.locator('#qcPicks .rank').count()<=15
+ print("Ranked stocks",p.locator('#qcPicks .rank').count())
+ p.locator('#qcPicks [data-qctape]').first.click()
+ assert p.locator('#tapeView').is_visible()
+ p.fill('#qcTicker','gpro')
+ p.press('#qcTicker','Enter')
+ for period in ['24H','5D','1M','3M','6M','1Y','5Y']:
+  p.click('[data-qcperiod="'+period+'"]')
+  assert p.locator('#qcChart iframe').get_attribute('title')=='NASDAQ:GPRO price history '+period
+ p.click('nav [data-view=pounce]')
+ p.click('#qcRankBy button:last-child')
+ assert p.locator('#qcPicks .rank').count()<=15
+ p.click('nav button[data-view=today]:not(.logo)')
  p.locator('#topMarket').click()
  print(p.locator('#coverage').inner_text(),p.locator('#contracts').inner_text()[:290],flush=True)
  p.select_option('#bookSort',label='Most active')
@@ -39,8 +53,16 @@ with sync_playwright() as pw:
  p.click('#stockFeed [data-look]')
  print('research',p.locator('#instant option:checked').inner_text())
  p.set_viewport_size({'width':375,'height':800})
- for k in ['today','predictions','home','flights']:
+ for k in ['today','pounce','tapeView','predictions','home','flights']:
   p.locator('nav [data-view='+k+']:not(.logo)').click()
   print(k,p.evaluate('document.body.scrollWidth'))
   assert p.evaluate("document.body.scrollWidth")<=375
  assert not errors,errors
+ # Optional external widget diagnostic, kept separate from the offline checks.
+ p.unroute('**/*')
+ p.set_viewport_size({'width':1100,'height':800})
+ p.click('nav [data-view=tapeView]')
+ for label in ['5D','6M']:
+  p.click('[data-qcperiod="'+label+'"]')
+  p.wait_for_timeout(4000)
+  print('Widget',label,[(frame.url[:65],frame.locator('body').inner_text(timeout=2000)[:240],frame.locator('canvas').count()) for frame in p.frames[1:] if 'tradingview' in frame.url])
