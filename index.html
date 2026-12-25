@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Quiet Capital · Small-cap research</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Quiet Capital · Daily brief</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f2;color:#122e27;font:14px Arial,sans-serif}main,nav{width:min(1340px,94%);margin:auto}header,.card{background:white;border:1px solid #dfe5df}nav,.row,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{min-height:74px;padding:12px 0}.logo{font-size:22px;letter-spacing:-1px;font-weight:bold;display:flex;align-items:center;gap:9px;margin-right:auto}.logo svg{width:34px}button,input,select,.btn{border:1px solid #d5dfd8;background:white;border-radius:8px;color:inherit;font:inherit;padding:10px 13px;max-width:100%}button,select,.btn,summary{cursor:pointer}button:hover,.btn:hover,button.on{background:#133e32;color:white}button:focus-visible,input:focus,select:focus{outline:2px solid #498761}
 .hero{background:#0d332b;color:white;border-radius:17px;padding:28px 32px;margin:26px auto 20px;display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}h1{font-size:clamp(32px,4vw,54px);font-weight:500;letter-spacing:-2px;margin:12px 0}small,.tag,th{font:11px monospace;text-transform:uppercase;letter-spacing:1px;color:#61736d}.hero small,.mint{color:#bcf69a}.hero p{color:#c1d4c9;margin:0}.row{justify-content:space-between}.card{border-radius:15px;overflow:hidden}.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;align-items:start}.tools{padding:17px}.tools input{width:155px;flex:auto}.tools select{flex:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:13px 10px;border-top:1px solid #e6ece7}th{background:#f7f9f6}td:first-child{padding-left:16px}td span,.sub,p{color:#64756f;font-size:13px;line-height:1.5}td span{display:block;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}tr.active{background:#e8f5df;box-shadow:inset 4px 0 #46825a}tbody tr{cursor:pointer}tbody tr:hover{background:#f0f7ec}.plain{padding:4px;background:none;border:none;font-weight:bold}.bar{display:inline-block;width:55px;height:6px;background:#dce5df;border-radius:8px;overflow:hidden;margin-left:7px}.bar i{display:block;height:100%;background:#297354}.pad{padding:22px}h2{letter-spacing:-.9px;font-size:27px;margin:10px 0}h3{font-size:16px;margin:18px 0 10px}a{color:#20684b;text-underline-offset:3px}.chip{display:inline-block;font:12px monospace;color:#285a43;background:#edf5ea;border-radius:5px;padding:6px;margin:2px}.warn{background:#fff1db;color:#84461b}.event{padding:11px 0;border-bottom:1px solid #e3eae4}.events{max-height:265px;overflow:auto}.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}label{font-size:12px;color:#506760}label input{display:block;width:100%;margin-top:5px}.output{background:#10382e;border-radius:12px;color:white;padding:17px;margin-top:14px}.output b{font-size:24px;color:#c8ffa9;display:block;margin-top:6px}.output small{color:white}details{margin:16px 0;line-height:1.6}summary{font-weight:bold}footer{padding:24px 0;color:#52645c;font-size:13px}dialog{border:0;border-radius:15px;width:min(570px,96%);color:inherit;padding:26px}dialog::backdrop{background:#0b241fc4}.check{display:block;padding:7px 0;font-size:14px}.check input{display:inline;width:auto;margin-right:10px}#plot{width:100%;display:block}#msg{color:#974a23}
@@ -71,11 +71,20 @@ body:not([data-screen=predictions]) #predictions{display:none}
 #pmPlan a{font-size:13px}
 #pmPlan{scroll-margin-top:90px}
 @media(max-width:760px){#predictions .layout{display:block}#predictions aside{display:block;margin-top:14px}#pmRows .pmRow{font-size:12px;grid-template-columns:minmax(0,1fr) 14% 14% 17% 16%;padding:12px 6px}#pmRows small{font-size:10px}#pmTabs button,#pmLeagues button{font-size:12px;padding:8px}#pmTabs{padding:10px 4px}#pmSearch{width:100%}}
-</style><body data-screen="home">
-<header><nav><button class="logo" data-view="home"><svg viewBox="0 0 36 36"><rect width="36" height="36" fill="#2258eb" rx="10"/><path d="M8 24V15M15 24V11M22 24V7" stroke="white" stroke-width="4"/><path d="M25 23l5 5" stroke="#88fff1" stroke-width="4"/></svg>Quiet Capital</button>
-<button data-view="home" id=discover>Discover</button><button data-view="research" id=researchBtn>Stock research</button><button data-view="predictions">Prediction markets</button><button data-view="flights">Flight tracker</button><button id=saved>☆ Saved</button><button onclick="journal()">Paper journal</button></nav></header>
-<main><section id=home>
-<div class="row heading"><div><h1 id=pageTitle>Trending small caps</h1><p id=asOf></p></div><div class="row homeTools"><input type=search id=findStock placeholder="Search ticker or company" aria-label="Search all tracked stocks"><button onclick="el('priceDialog').showModal()">Refresh prices</button></div></div>
+</style><link rel="stylesheet" href="brief.css?v=3"><body data-screen="today">
+<header><nav><button class="logo" data-view="today"><svg viewBox="0 0 36 36"><rect width="36" height="36" fill="#176654" rx="10"/><path d="M8 24V15M15 24V11M22 24V7" stroke="white" stroke-width="4"/><path d="M25 23l5 5" stroke="#88fff1" stroke-width="4"/></svg>Quiet Capital</button>
+<button class="current" data-view="today">Today</button><button data-view="home" id=discover>Stocks</button><button data-view="research" id=researchBtn>Research</button><button data-view="predictions">Markets</button><button data-view="flights">Flights</button><button id=saved>☆ Saved</button><button onclick="journal()">Journal</button></nav></header>
+<main><section id="today">
+<div class="briefHead"><div><small id="briefDate"></small><h1>Daily brief</h1></div><button id="reloadFeed">↻ Refresh</button></div>
+<div id="quick"></div>
+<div class="briefGrid"><div><div class="briefHead"><h2>Getting noticed</h2><button id="allStocks">All stocks ↗</button></div>
+<div class="choices" id="stockFilters"><button>Rising</button><button>New today</button><button>Under the radar</button><button>Readers</button><button>Saved</button></div>
+<input id="dailySearch" type="search" placeholder="Find a ticker or brand" aria-label="Search attention feed">
+<div id="stockFeed"></div><button id="moreStocks">Show more</button></div>
+<div><div class="briefHead"><h2>Market watch</h2><button id="allBooks">Explore ↗</button></div><div id="bookFeed"></div><div id="sideBrief"></div></div></div>
+<details class="explain"><summary>How this list works &amp; data times</summary><div id="sources"></div></details></section>
+<section id=home>
+<div class="row heading"><div><h1 id=pageTitle>Small-cap stocks</h1><p id=asOf></p></div><div class="row homeTools"><input type=search id=findStock placeholder="Search ticker or company" aria-label="Search all tracked stocks"><button onclick="el('priceDialog').showModal()">Refresh prices</button></div></div>
 <dialog id=priceDialog><div class=row><h2>Refresh small caps</h2><button onclick="el('priceDialog').close()">Close</button></div>
 <p>Check the latest reported prices for all tracked small caps with your personal Finnhub key. Allow about a minute. Your plan may have delays or limits. Your key goes directly to Finnhub and stays in this tab until cleared or reloaded.</p>
 <p>Updated prices get an asterisk. Scenarios for updated stocks reset to the new price. Volume bars and market caps keep their own dates.</p>
@@ -88,8 +97,12 @@ body:not([data-screen=predictions]) #predictions{display:none}
 <div id=lenses></div><p id=exp></p><div class=grid><section class="card list"><div class=tools><input id=q placeholder="Search ticker or name" aria-label=Search><select id=band aria-label="Market cap"><option value=small>$100M – $2B</option><option value=micro>Below $100M</option><option value=mid>Above $2B</option><option value=all>All sizes + unknown</option></select><select id=sort aria-label=Sort><option>Filing score</option><option>Smallest first</option><option>Newest flag</option><option>90d filing rate</option><option>Most 8-Ks</option><option>Volume surge</option><option>Sales growth</option><option>Margin gains</option><option>Biggest rise</option><option>Biggest fall</option></select><select id=filter aria-label="Evidence"><option value="">All signals</option><option>Ownership</option><option>Risk</option><option>Transaction</option><option>Agreement</option><option>Leadership</option><option>Financing</option><option>Solicitation</option><option>Governance</option><option>Debt</option><option>Restructuring</option></select></div><table><thead><tr><th>Company</th><th>Price</th><th>vs close</th><th id=flagTitle>Flags</th><th>Cap</th><th class=advanced title="Historical filing frequency">90d filings</th></tr></thead><tbody id=list></tbody></table></section>
 <article class="card pad" id=detail></article></div>
 </section><section id="predictions">
-<div class="row heading"><div><h1>Prediction markets</h1><p>Buy uncertainty, sell certainty. Track the next catalyst before the championship.</p></div><button id="pmCheck">Check for updates</button></div>
-<div class="row" id="pmTools"><div id="pmLeagues"><button data-league="CFB">College football</button> <button data-league="NFL">NFL</button> <button data-league="NBA">NBA</button></div><input id="pmSearch" type="search" placeholder="Find a team" aria-label="Find a team"></div>
+<div class="row heading"><div><h1>Prediction markets</h1><p>Look for a price dip before news. Decide when to exit before the result is known.</p></div><button id="pmCheck">Check for updates</button></div>
+<div id="wide">
+<div class="choices" id="venue"><button>Both venues</button><button>Kalshi</button><button>Polymarket</button></div>
+<div class="briefHead"><input id="lookup" placeholder="Search events or keywords" type="search" aria-label="Search events"><select id="bookSort" aria-label="Screen"><option>Price dips</option><option>Most active</option><option>Ending soon</option><option>Below my estimate</option><option>My plans</option></select><select id="outcome" aria-label="Outcome"><option>Both sides</option><option>YES</option><option>NO</option></select></div>
+<p id="coverage"></p><div id="contracts"></div><button id="moreBooks">Show more</button></div>
+<details id="sports"><summary>Championship tracker · College football, NFL &amp; NBA</summary><div class="row" id="pmTools"><div id="pmLeagues"><button data-league="CFB">College football</button> <button data-league="NFL">NFL</button> <button data-league="NBA">NBA</button></div><input id="pmSearch" type="search" placeholder="Find a team" aria-label="Find a team"></div>
 <p id="pmStatus" role="status"></p>
 <div class="layout">
 <div class="panel"><div id="pmTabs"><button>Scout</button><button>24h movers</button><button>My catalysts</button><button>Exit watch</button></div>
@@ -109,7 +122,7 @@ body:not([data-screen=predictions]) #predictions{display:none}
 <p id="pmNote" role="status"></p>
 </form></div>
 <div class="panel"><h2>Reading the book</h2><p>The ask is the displayed cost to buy YES. The bid is what a buyer offers you. A wide gap can wipe out a small gain. Check available size, fees and contract rules before comparing venues.</p><p>Public Polymarket snapshots are scheduled every 15 minutes. Delays are possible. Saved plans stay in this browser. No trades are placed.</p></div></aside>
-</div></section>
+</div></details></section>
 <footer>Aircraft data © <a href="https://www.adsb.lol/docs/open-data/api">ADSB.lol contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> · <a href="airports.json">Regional dataset</a> · Scheduled twice hourly, delays possible.<br>Public filing research · Dated snapshots · Saved quotes have individual timestamps. Check your broker before trading. Scores prioritize document review. Verify filings and prices independently. Saved choices stay in this browser.</footer></main>
 <dialog id=market></dialog><dialog id=paper></dialog><dialog id=guide><button style="float:right" onclick="el('guide').close()">Close</button><h2>Reading the radar</h2>
 <h3>Reading the prices</h3><p>Saved closing quotes are from Dec 21, 2026. The table compares each observation to its previous close. The 52-week range and previous close come from Stock Analysis on that date. The comparison uses the provider’s previous close for a personal quote. The range stays fixed. Filings & volume does not refresh prices. Select Quote & news for a separate TradingView display or request a newer quote using a personal Finnhub key. Each provider may have a different delay. Scenario edits stay in this tab only.</p><h3>Start with the business</h3><p>The six quick filters apply within the current search and size range. Sales and operating margins compare the same issuer’s latest quarter or year with the prior-year period. Cash measures use matched year-to-date or annual periods. Negative cash after capital spending may reflect expansion. Missing tags are left blank. Δ pp means the change in operating margin in percentage points.</p><p>Volume surge uses FINRA off-exchange shares versus the preceding 30 available sessions, with at least five required. The group comparison divides that ratio by the median ratio for all tracked names with data, regardless of filters. This comparison gives no direction or expected return.</p><p>Paper trades are manual simulations. Shares are rounded down to fit cash and loss limits after estimated costs. Break-even win rate = loss ÷ (gain + loss). No real trades are sent. Clearing browser data removes the journal.</p><h3>90-day filing frequencies</h3><p>At each quarter start, match CIKs with a 10-Q or 10-K in the previous 180 days. Exclude recent merger proxies, 425, 13E3 and selected tender filings. Group by 13D activity including amendments, at least six 8-Ks and S-3, S-3ASR or 424B5 activity. Count any PREM14A, DEFM14A or SC 14D9 in the next 90 days once per company-quarter. Quarter starts differ from today's rolling window.</p>
@@ -279,7 +292,7 @@ async function updateSignals(manual=false){
  deskError=a.status==='rejected'||b.status==='rejected'?'Some feeds unavailable. Last saved data shown.':manual?(changed?'Updated.':'No newer data in repository.'):''
  deskRefresh=false
  const r=visible.find(r=>r.cik===chosen)
- if(changed)renderHome()
+ if(changed){renderHome();window.dispatchEvent(new Event('feedsready'))}
  if(r&&(manual||changed))tape(r)
 }
 
@@ -777,7 +790,7 @@ function renderHome(){
  const pool=(savedOnly?all.filter(r=>r.pref.star):query?all:group).filter(r=>(r.ticker+' '+r.name).toLowerCase().includes(query))
  const sortMove=(a,b)=>priceMove(b)-priceMove(a),buys=r=>insiders(r.ticker).spent
  const rows=marketMode==='Gainers'?pool.filter(r=>priceMove(r)>0).sort(sortMove):marketMode==='Losers'?pool.filter(r=>priceMove(r)<0).sort((a,b)=>sortMove(b,a)):marketMode==='Insider buys'?pool.filter(buys).sort((a,b)=>buys(b)-buys(a)):marketMode==='Quiet moves'?pool.filter(r=>r.f.ratio>=1.5&&Math.abs(priceMove(r))<.02&&quote(r.ticker)?.time.slice(0,10)===date).sort(byActivity):pool.sort(byActivity)
- el('pageTitle').textContent=savedOnly?'Saved stocks':query?'Search results':'Trending small caps'
+ el('pageTitle').textContent=savedOnly?'Saved stocks':query?'Search results':'Small-cap stocks'
  el('asOf').textContent=(savedOnly||query?'All sizes':group.length+' tracked companies · $100M–$2B')+' · Saved close Dec 21, 2026 · SEC '+db.asof+(Object.keys(personalQuotes).length?' · Latest personal trade '+stamp(Math.max(...Object.values(personalQuotes).map(z=>Date.parse(z.time)))):'')
  const top=group.slice().sort(sortMove),active=group.filter(r=>r.f.ratio)
  el('tiles').innerHTML=[['Quiet move',active.find(r=>r.f.ratio>=1.5&&Math.abs(priceMove(r))<.02&&quote(r.ticker)?.time.slice(0,10)===date)],['Top gainer',top.find(r=>priceMove(r)>0)],['Biggest decline',top.reverse().find(r=>priceMove(r)<0)]].map(([title,r],i)=>r?`<button class="panel tile" data-stock="${r.ticker}"><span>${title}</span><div><b>${r.ticker}</b> ${i?changeLabel(r):'<strong>'+multiple(r)+'</strong>'}</div>${mini(r)}</button>`:'').join('')
@@ -786,7 +799,7 @@ function renderHome(){
  el('leaders').innerHTML=`<div class="stockRow colNames"><span>Company</span><span>Price</span><span>Day</span><span>Market cap</span><span>Volume history</span><span>Vs. usual</span><span></span></div>`+rows.map(r=>{
  const t=r.ticker,f=r.f,star=r.pref.star,z=quote(t)
  return `<div class=entry><button class=stockRow data-stock="${t}"><span class=company><i style="--h:${[220,160,265,21,334,195][r.cik%6]}">${t.slice(0,2)}</i><span><b>${t}</b><span>${esc(r.name)}</span></span></span><span title="${z?stamp(z.time):''}">${priceText(z?.last)}${personalQuotes[t]?'*':''}</span>${z?changeLabel(r):'—'}<span>${money(r.cap)}</span>${mini(r)}<span><em class="${f.ratio>=1.5?'hot':''}">${f.ratio?multiple(r):'—'}</em></span></button><button class="bookmark" data-save="${t}" aria-pressed="${!!star}" aria-label="Save ${t}">${star?'★':'☆'}</button></div>`
- }).join('')+(rows.length?'':'<p class=empty>'+(savedOnly&&!pool.length&&!query?'Tap a star on Discover to save a company.':'No matches. Try another filter or ticker.')+'</p>')
+ }).join('')+(rows.length?'':'<p class=empty>'+(savedOnly&&!pool.length&&!query?'Tap a star in Stocks to save a company.':'No matches. Try another filter or ticker.')+'</p>')
  el('ranking').textContent=({'Trending':'Ranked by unusual off-exchange volume.','Quiet moves':'At least 1.5× usual volume with a price move under 2% in the same session.','Insider buys':'Ranked by reported purchase dollars in the 30-day Form 4 window ending '+ownership.asof+'.'}[marketMode]||'Ranked by daily price change.')+' Bars show FINRA off-exchange volume through '+date+'. The multiple compares the latest session with the prior '+(dates.length-1)+' sessions’ median. '+(Object.keys(personalQuotes).length?'* Personal quote. ':'')+'Select any stock for scenarios and sources.'
  el('tiles').style.gridTemplateColumns='repeat('+el('tiles').childElementCount+',minmax(0,1fr))'
  const picks=group.map(r=>[r,buys(r)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3)
@@ -811,12 +824,12 @@ async function checkAir(manual=false){
  const v=await res.json()
  if(!v.regions||!Object.values(v.regions).every(r=>r.samples?.length&&r.samples.every(s=>s.length===3&&s.every(Number.isFinite))))throw Error()
  const latest=v=>Math.max(...Object.values(v.regions).map(r=>r.samples.at(-1)[0]))
- if(latest(v)>=latest(airportFeed)){airportFeed=v;renderAir()}
+ if(latest(v)>=latest(airportFeed)){airportFeed=v;renderAir();window.dispatchEvent(new Event('feedsready'))}
  note.textContent=manual?'Checked the latest published sample.':''
  }catch{note.textContent='Using saved observations. Update unavailable.'}
 }
 el('airRefresh').onclick=()=>checkAir(true)
-renderAir();viewPage('home')
+renderAir();viewPage('today')
 if(location.protocol==='https:'){checkAir();setInterval(()=>{if(!document.hidden)checkAir()},300000)}
 el('bulkStop').onclick=()=>{keyVersion++;token='';el('bulkKey').value='';el('bulkNote').textContent='Stopped. Key cleared.'}
 el('bulkStart').onclick=()=>refreshQuotes(false)
@@ -960,4 +973,4 @@ setInterval(()=>{if(!document.hidden&&document.body.dataset.screen==='prediction
 pick(rows().slice().sort((a,b)=>b.volume-a.volume)[0]?.id)
 })()
 
-</script></html>
+</script><dialog id="peek"></dialog><script src="brief.js?v=3"></script></html>
