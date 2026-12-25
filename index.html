@@ -71,10 +71,25 @@ body:not([data-screen=predictions]) #predictions{display:none}
 #pmPlan a{font-size:13px}
 #pmPlan{scroll-margin-top:90px}
 @media(max-width:760px){#predictions .layout{display:block}#predictions aside{display:block;margin-top:14px}#pmRows .pmRow{font-size:12px;grid-template-columns:minmax(0,1fr) 14% 14% 17% 16%;padding:12px 6px}#pmRows small{font-size:10px}#pmTabs button,#pmLeagues button{font-size:12px;padding:8px}#pmTabs{padding:10px 4px}#pmSearch{width:100%}}
-</style><link rel="stylesheet" href="brief.css?v=3"><body data-screen="today">
+</style><link rel="stylesheet" href="brief.css?v=4"><body data-screen="today">
 <header><nav><button class="logo" data-view="today"><svg viewBox="0 0 36 36"><rect width="36" height="36" fill="#176654" rx="10"/><path d="M8 24V15M15 24V11M22 24V7" stroke="white" stroke-width="4"/><path d="M25 23l5 5" stroke="#88fff1" stroke-width="4"/></svg>Quiet Capital</button>
-<button class="current" data-view="today">Today</button><button data-view="home" id=discover>Stocks</button><button data-view="research" id=researchBtn>Research</button><button data-view="predictions">Markets</button><button data-view="flights">Flights</button><button id=saved>☆ Saved</button><button onclick="journal()">Journal</button></nav></header>
-<main><section id="today">
+<button class="current" data-view="today">Today</button><button data-view="pounce">Top 15</button><button data-view="tapeView">Tape</button><button data-view="home" id=discover>Stocks</button><button data-view="research" id=researchBtn>Research</button><button data-view="predictions">Markets</button><button data-view="flights">Flights</button><button id=saved>☆ Saved</button><button onclick="journal()">Journal</button></nav></header>
+<main>
+<section id="pounce">
+<div class="briefHead"><div><small>Quiet Capital / Shortlist</small><h1>Top 15</h1></div><div class="choices" id="qcRankBy"><button>Stocks</button><button>Prediction markets</button></div></div>
+<p id="qcRule"></p><div id="qcPicks"></div>
+<details class="explain"><summary>How the ranking works</summary>
+<p>Stocks with more independent signals come first. We look for a rise in Reddit mentions (at least five and up 25% or more), Stocktwits trends, unusually high Wikipedia readership, off-exchange trading at least 1.5× normal, and reported insider buying. Ties favor stronger attention and trading volume. Short tickers can be mistaken for everyday words. A surge can reflect bad news.</p>
+<p>Prediction markets prioritize your saved estimates, then dips with 5–10% back to a previous price, then other dips. Within a group, smaller gaps between buy and sell prices come first. We keep one side per contract and exclude quotes over 30 minutes old. See Today for the full screening rules.</p>
+<p>Rank measures signals to review, not the odds of a profit. We show fewer than 15 when evidence is limited.</p></details></section>
+<section id="tapeView"><div class="briefHead"><h1>Stock tape</h1><form id="qcSymbolForm"><input id="qcTicker" list="qcChoices" aria-label="Stock ticker" placeholder="Ticker, e.g. NVDA" required maxlength="24" autocomplete="off"><datalist id="qcChoices"></datalist><button>Chart →</button></form></div>
+<div class="choices" id="qcFast"></div>
+<article class="sheet"><div class="lineup"><h2 id="qcChartTitle"></h2><button id="qcReload">↻ Reload</button></div>
+<div id="qcPeriods" class="choices"></div>
+<div id="qcChart"></div>
+<p id="qcChartNote" role="status"></p><div id="qcLinks" class="lineup"></div></article>
+<p>Move over the line or touch and hold to inspect a price. 24H shows one trading day. Closed hours can be blank and prices may be delayed. For tickers with multiple listings, enter the exchange too, such as NASDAQ:NVDA.</p></section>
+<section id="today">
 <div class="briefHead"><div><small id="briefDate"></small><h1>Daily brief</h1></div><button id="reloadFeed">↻ Refresh</button></div>
 <div id="quick"></div>
 <div class="briefGrid"><div><div class="briefHead"><h2>Getting noticed</h2><button id="allStocks">All stocks ↗</button></div>
@@ -327,7 +342,7 @@ const checks=['13D Item 4 explicitly proposes a sale or board change','Board con
 function detail(r){
  if(!r){el('detail').textContent='Select a company to review filings.';return}
  const p=r.pref
- el('detail').innerHTML=`<div class=row><small>Filing review / ${esc(r.ticker)}</small><button id=star>${p.star?'★ Saved':'☆ Save'}</button></div>
+ el('detail').innerHTML=`<div class=row><small>Filing review / ${esc(r.ticker)}</small><button data-qctape="${esc(r.ticker)}">Price chart ↗</button><button id=star>${p.star?'★ Saved':'☆ Save'}</button></div>
  <h2>${esc(r.name)}</h2><p>${esc(r.sector)} · <a target=_blank rel=noopener href="https://www.sec.gov/edgar/browse/?CIK=${r.cik}">EDGAR ↗</a><br>Latest filing returned ${r.latest} · ${r.cap?'<a target=_blank rel=noopener href="https://stockanalysis.com/stocks/'+r.ticker.toLowerCase()+'/market-cap/">Cap '+caps[r.ticker][1]+' ↗</a>':'Unknown cap'}</p>
  ${brief(r)}${odds(r)}${activity(r)}${balance(r)}${newest(r)}<h3>Evidence · ${r.score}/100 review score</h3>
  ${r.points.map(([k,v])=>'<span class="chip '+(v<=0?'warn':'')+'">'+k+' '+(v>0?'+':'')+v.toFixed(1)+'</span>').join('')}${r.bonus?'<span class=chip>Cluster +10</span>':''}
@@ -973,4 +988,4 @@ setInterval(()=>{if(!document.hidden&&document.body.dataset.screen==='prediction
 pick(rows().slice().sort((a,b)=>b.volume-a.volume)[0]?.id)
 })()
 
-</script><dialog id="peek"></dialog><script src="brief.js?v=3"></script></html>
+</script><dialog id="peek"></dialog><script src="brief.js?v=4"></script></html>

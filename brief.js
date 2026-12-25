@@ -85,9 +85,84 @@ function stockCard(x,i){
  ${x.ambiguous?'<p>Short ticker. Check whether posts actually refer to this company.</p>':''}
  <div class="lineup">${z?'<span>'+priceText(z.last)+' · '+when(z.time)+'</span>':''}
  ${r?`<button class="jump" data-look="${i}">Research ${x.t} →</button>`:link('https://finance.yahoo.com/quote/'+enc(x.t)+'/','Quote & news')}
+ <button class="jump" data-qctape="${x.t}">Chart ↗</button>
  <button class="jump" data-range="${i}">±5% &amp; 10%</button>
  ${x.page?link('https://en.wikipedia.org/wiki/'+enc(x.page),'Article'):link('https://www.reddit.com/search/?q='+enc('$'+x.t)+'&sort=new','Posts')}</div></article>`
 }
+let rankMode='Stocks',ticker='',period='24H'
+const ranges={'24H':['1D','1d|5'],'5D':['5D','5d|15'],'1M':['1M','1m|60'],'3M':['3M','3m|1D'],'6M':['6M','6m|1D'],'1Y':['12M','12m|1D'],'5Y':['60M','60m|1W']}
+function topStocks(){
+ const volumeDay=Object.keys(volume).sort().at(-1)
+ const recent=(d,h)=>hours(d)>=0&&hours(d)<h
+ return stocks.map(x=>{
+  const reasons=[],ratio=x.stock?.f.ratio||0
+  if(!valid(x.t)||/\b(ETF|ETN|fund)\b/i.test(x.name))return null
+  if(recent(x.at,26)&&x.n>=5&&x.p!=null&&x.n>=1.25*x.p)reasons.push('More mentions')
+  if(x.tw&&recent(pulse.twits.asof,26))reasons.push('Trending')
+  if(x.read)reasons.push('More readers')
+  if(recent(volumeDay,100)&&ratio>=1.5)reasons.push('Unusual volume')
+  if(x.stock&&recent(ownership.asof,168)&&insiders(x.t).spent>0)reasons.push('Insider buying')
+  if(!reasons.length)return null
+  return {x,reasons,weight:100*reasons.length+x.score+Math.min(2,recent(volumeDay,100)?ratio/5:0)}
+ }).filter(Boolean).sort((a,b)=>b.weight-a.weight||a.x.t.localeCompare(b.x.t)).slice(0,15)
+}
+function topBooks(){
+ const tier=x=>x.edge?2:x.move<=.100001?1:0
+ const seen=new Set()
+ return books.filter(x=>x.dip||x.edge).sort((a,b)=>tier(b)-tier(a)||a.gap-b.gap||b.v-a.v).filter(x=>{
+ const id=x.src+':'+x.id
+ if(seen.has(id))return false
+ seen.add(id);return true
+ }).slice(0,15)
+}
+function shortlist(){
+ const equities=rankMode==='Stocks', rows=equities?topStocks():topBooks()
+ $('qcRule').textContent=equities?'Ranked by how many signals line up. Open a chart to see whether the stock has already moved.':'Your saved estimates first, then tight spreads with 5–10% back to a prior price. A dip may be permanent.'
+ $('qcPicks').innerHTML=rows.map((r,i)=>{
+ const label=equities?r.reasons.join(' + '):r.edge?'Below your estimate':pctg(r.move)+' back to previous price'
+ return `<div><div class="rank"><b>${String(i+1).padStart(2,'0')}</b>${safe(label)}</div>${equities?stockCard(r.x,stocks.indexOf(r.x)):bookCard(r)}</div>`
+ }).join('')||'<p>No fresh matches. Check again after the next scan.</p>'
+ $('qcFast').innerHTML=topStocks().slice(0,7).map(({x})=>`<button data-qctape="${x.t}">${x.t}</button>`).join('')
+ $('qcChoices').innerHTML=stocks.filter(x=>valid(x.t)).map(x=>`<option value="${x.t}">${safe(x.name)}</option>`).join('')
+}
+function drawTape(){
+ const t=ticker.split(':').at(-1),x=stocks.find(r=>r.t===t)
+ const symbol=ticker.includes(':')?ticker:prices[t]?.exchange?prices[t].exchange+':'+t:t
+ const [span,range]=ranges[period]
+ $('qcChartTitle').textContent=symbol+(x&&x.name!==t&&!ticker.includes(':')?' · '+x.name:'')
+ $('qcPeriods').innerHTML=Object.keys(ranges).map(k=>`<button data-qcperiod="${k}" class="${k===period?'active':''}" aria-pressed="${k===period}">${k}</button>`).join('')
+ $('qcLinks').innerHTML=link('https://www.tradingview.com/chart/?symbol='+enc(symbol),'Open TradingView')+link('https://finance.yahoo.com/quote/'+enc(t)+'/chart/','Yahoo chart')+(x?.stock&&!ticker.includes(':')?`<button data-look="${stocks.indexOf(x)}" class="jump">Research ${t} →</button>`:'')
+ $('qcChartNote').textContent='Loading '+period+' · '+symbol
+ const config={symbols:[[symbol+'|'+span]],dateRanges:[range],chartOnly:false,locale:'en',width:'100%',height:'100%',autosize:true,colorTheme:'light',showVolume:false,showMA:false,hideDateRanges:true,hideMarketStatus:false,hideSymbolLogo:false,scalePosition:'right',scaleMode:'Normal',valuesTracking:'1',changeMode:'price-and-percent',chartType:'area',lineColor:'#007660',topColor:'rgba(0,145,100,0.23)',bottomColor:'rgba(0,145,100,0.01)',lineWidth:2}
+ const frame=document.createElement('iframe')
+ frame.title=symbol+' price history '+period
+ // Keep third-party code on TradingView's own origin, outside the app's saved plans.
+ frame.referrerPolicy='strict-origin-when-cross-origin'
+ frame.src='https://www.tradingview-widget.com/embed-widget/symbol-overview/?locale=en#'+enc(JSON.stringify({...config,utm_source:location.hostname,utm_medium:'widget_new',utm_campaign:'symbol-overview'}))
+ frame.onload=()=>{if(frame.isConnected)$('qcChartNote').textContent='Chart by TradingView · '+period+' · If the chart is unavailable or shows a different listing, check the ticker and use a link below.'}
+ $('qcChart').replaceChildren(frame)
+}
+function openTape(raw){
+ const key=raw.trim().toUpperCase()
+ if(!/^(?:[A-Z0-9]{1,12}:)?[A-Z][A-Z0-9.-]{0,9}$/.test(key)){
+ $('qcTicker').setCustomValidity('Use a ticker such as GPRO or NASDAQ:GPRO.');$('qcTicker').reportValidity()
+ return
+ }
+ ticker=key;$('qcTicker').value=key;$('qcTicker').setCustomValidity('')
+ viewPage('tapeView');drawTape()
+}
+$('qcTicker').oninput=()=>$('qcTicker').setCustomValidity('')
+$('qcSymbolForm').onsubmit=e=>{e.preventDefault();openTape($('qcTicker').value)}
+$('qcReload').onclick=drawTape
+$('qcPeriods').onclick=e=>{if(e.target.dataset.qcperiod){period=e.target.dataset.qcperiod;drawTape()}}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-qctape],[data-view="tapeView"]')
+ if(b)openTape(b.dataset.qctape||ticker||topStocks()[0]?.x.t||'GPRO')
+})
+choices('qcRankBy',rankMode,v=>rankMode=v)
+$('pounce').onclick=handle
+$('qcLinks').onclick=e=>{if(e.target.hasAttribute('data-look')){deskMode='overview';chooseSignal(ticker.split(':').at(-1));viewPage('research')}}
+
 function stockMath(x){
  const d=$('peek'),z=quote(x.t)
  d.innerHTML=`<div class="lineup"><small>${x.t} · Price scenarios</small><button id="qcClosePlan">Close ×</button></div>
@@ -204,7 +279,7 @@ function paint(){
  $('sources').innerHTML=`<p>Rising ranks doubled Reddit mentions (at least 5), trending small caps on Stocktwits and 1.5× usual Wikipedia views (at least 30). Bigger jumps, thin analyst coverage and unusual trading add weight. This measures attention, not future returns. External symbols may include funds. Under the radar uses at most three analysts in a limited Dec 21, 2026 sample. Missing coverage never counts as zero.</p>
  <p>${link('https://apewisdom.io/api/','ApeWisdom')} · up to 500 symbols · ${when(data.mentions?.at)}. Fallback forum counts come from a single subreddit. Wikipedia compares a completed day with the previous 14-day median · ${when(data.wiki?.at)}. SEC filings through ${safe(db.asof)}. FINRA volume through ${Object.keys(volume).sort().at(-1)}.</p>
  <p>Price dips need 1,000 in 24h volume (contracts on Kalshi, dollars on Polymarket), a buy price of 10–90¢, a gap of at most 3%, over one hour left, and 5–30% upside if a reference price returns. Polymarket uses last trade minus reported daily change. Kalshi uses previous price. Prices can fall further. Up to 1,250 active two-sided binary markets per venue, excluding Kalshi combinations. Checks are scheduled every 20 minutes and may be delayed.</p>`
- showStocks();showBooks()
+ showStocks();showBooks();shortlist()
 }
 function openMarkets(mode){
  $('bookSort').value=mode;$('lookup').value='';$('outcome').selectedIndex=0
@@ -256,4 +331,10 @@ setInterval(()=>{if(!document.hidden)paint()},60000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){paint();refreshBrief()}})
 window.addEventListener('feedsready',paint)
 paint();refreshBrief()
+function goToLink(){
+ if(location.hash==='#top15')viewPage('pounce')
+ if(location.hash==='#tape')openTape('GPRO')
+}
+window.addEventListener('hashchange',goToLink)
+goToLink()
 })()
