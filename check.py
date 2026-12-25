@@ -12,7 +12,7 @@ with sync_playwright() as pw:
   else:r.abort()
  p.route('**/*',route)
  p.goto('https://localhost/index.html')
- p.wait_for_timeout(600)
+ p.wait_for_function("document.getElementById('coverage').textContent.includes('scanned')",timeout=8000)
  print(errors,p.locator('body').inner_text()[:820],flush=True)
  assert p.locator("#today").is_visible()
  p.locator('#topMarket').click()
