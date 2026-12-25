@@ -60,9 +60,18 @@ with sync_playwright() as pw:
  assert not errors,errors
  # Optional external widget diagnostic, kept separate from the offline checks.
  p.unroute('**/*')
+ p.on('console',lambda msg:print('error',msg.text[:120]) if msg.type=='error' else None)
+ p.on('pageerror',lambda err:print('err',str(err)[:200]))
  p.set_viewport_size({'width':1100,'height':800})
  p.click('nav [data-view=tapeView]')
- for label in ['5D','6M']:
+ for label in ['5D']:
   p.click('[data-qcperiod="'+label+'"]')
-  p.wait_for_timeout(4000)
-  print('Widget',label,[(frame.url[:65],frame.locator('body').inner_text(timeout=2000)[:240],frame.locator('canvas').count()) for frame in p.frames[1:] if 'tradingview' in frame.url])
+  p.wait_for_timeout(6500)
+  print('Widget',label,[(frame.url[:1050],frame.locator('body').inner_text(timeout=2000)[:240],frame.locator('canvas').count()) for frame in p.frames[1:] if 'tradingview' in frame.url])
+  for f in p.frames[1:]:
+   if 'tradingview-widget.com' in f.url:
+    p.evaluate("url=>document.getElementById('qcChart').innerHTML='<iframe></iframe>'",f.url)
+    p.locator('#qcChart iframe').evaluate('(el,url)=>el.src=url',f.url)
+    p.wait_for_timeout(5500)
+    print('Direct',[(ff.url[:70],ff.locator('body').inner_text(timeout=2000)[:180],ff.locator('canvas').count()) for ff in p.frames[1:] if 'tradingview' in ff.url])
+    break
