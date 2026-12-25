@@ -136,9 +136,10 @@ function drawTape(){
  const config={symbols:[[symbol+'|'+span]],dateRanges:[range],chartOnly:false,locale:'en',width:'100%',height:'100%',autosize:true,colorTheme:'light',showVolume:false,showMA:false,hideDateRanges:true,hideMarketStatus:false,hideSymbolLogo:false,scalePosition:'right',scaleMode:'Normal',valuesTracking:'1',changeMode:'price-and-percent',chartType:'area',lineColor:'#007660',topColor:'rgba(0,145,100,0.23)',bottomColor:'rgba(0,145,100,0.01)',lineWidth:2}
  const frame=document.createElement('iframe')
  frame.title=symbol+' price history '+period
- frame.sandbox='allow-scripts allow-popups allow-popups-to-escape-sandbox'
- frame.srcdoc=`<!doctype html><meta charset=utf-8><style>html,body{height:100%;margin:0;font:13px Arial}a{color:#006859}</style><div class="tradingview-widget-container" style="height:100%;width:100%"><div class="tradingview-widget-container__widget" style="height:calc(100% - 28px);width:100%"></div><div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/chart/?symbol=${enc(symbol)}" rel="noopener nofollow" target="_blank">${symbol} chart by TradingView</a></div><script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-symbol-overview.js" async>${JSON.stringify(config)}<\/script></div>`
- frame.onload=()=>{if(frame.isConnected)$('qcChartNote').textContent='TradingView · '+period+' · If the chart is unavailable or shows a different listing, check the ticker and use a link below.'}
+ // Keep third-party code on TradingView's own origin, outside the app's saved plans.
+ frame.referrerPolicy='strict-origin-when-cross-origin'
+ frame.src='https://www.tradingview-widget.com/embed-widget/symbol-overview/?locale=en#'+enc(JSON.stringify({...config,utm_source:location.hostname,utm_medium:'widget_new',utm_campaign:'symbol-overview'}))
+ frame.onload=()=>{if(frame.isConnected)$('qcChartNote').textContent='Chart by TradingView · '+period+' · If the chart is unavailable or shows a different listing, check the ticker and use a link below.'}
  $('qcChart').replaceChildren(frame)
 }
 function openTape(raw){
@@ -330,4 +331,10 @@ setInterval(()=>{if(!document.hidden)paint()},60000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){paint();refreshBrief()}})
 window.addEventListener('feedsready',paint)
 paint();refreshBrief()
+function goToLink(){
+ if(location.hash==='#top15')viewPage('pounce')
+ if(location.hash==='#tape')openTape('GPRO')
+}
+window.addEventListener('hashchange',goToLink)
+goToLink()
 })()
