@@ -1,0 +1,21 @@
+name: Daily radar
+on:
+  workflow_dispatch:
+  push:
+    paths: ['radar.py', '.github/workflows/radar.yml']
+  schedule:
+    - cron: '11,31,51 * * * *'
+permissions:
+  contents: write
+concurrency: quiet-radar
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - run: python3 radar.py
+      - run: bash publish.sh "Refresh daily radar" radar.json
