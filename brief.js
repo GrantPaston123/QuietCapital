@@ -51,6 +51,9 @@ function rankStocks(){
   x.read=hours(day)<96&&views>=30&&views/base>=1.5
   if(x.read)x.score+=Math.min(5,views/base)
  }
+ for(const [id,name] of Object.entries(saved)){
+  if(id.startsWith('s:')&&name&&valid(id.slice(2)))add(id.slice(2),typeof name==='string'?name:id.slice(2))
+ }
  for(const [t,x] of items){
   const analysts=targets[t]?.[0]
   x.quiet=x.score>0&&analysts!=null&&analysts<=3
@@ -61,12 +64,14 @@ function rankStocks(){
 }
 function why(x){
  let lines=[]
- if(x.n!=null)lines.push(`${num(x.n)} ${x.fallback?'forum':'Reddit'} mentions${x.p!=null?' vs '+num(x.p)+' a day earlier':''} · ${when(x.at)}`)
+ if(x.n!=null)lines.push(`${num(x.n)} ${x.fallback?'forum':'Reddit'} mention${x.n===1?'':'s'}${x.p!=null?' vs '+num(x.p)+' a day earlier':''} · ${when(x.at)}`)
  if(x.tw)lines.push('#'+x.tw+' on Stocktwits · '+when(pulse.twits.asof))
  if(x.views!=null)lines.push(num(x.views)+' Wikipedia views vs '+num(x.base)+' typical · '+x.day)
+ if(x.read&&!x.up)lines.unshift(lines.pop())
+ else if(x.tw&&!x.up)lines.sort((a,b)=>Number(b.startsWith("#"))-Number(a.startsWith("#")))
  return lines
 }
-const pinned=x=>x.stock?x.stock.pref.star:saved['s:'+x.t]
+const pinned=x=>x.stock?x.stock.pref.star:!!saved['s:'+x.t]
 function stockCard(x,i){
  const r=x.stock,z=quote(x.t),p=x.p,n=x.n,base=Math.max(p,n,1)
  return `<article class="sheet">
@@ -74,17 +79,34 @@ function stockCard(x,i){
  <button class="pin" aria-label="Save ${x.t}" aria-pressed="${!!pinned(x)}" data-pin="${i}">${pinned(x)?'★':'☆'}</button></div>
  <div class="lineup"><b>${safe(x.name)}</b>${n!=null&&p!=null?`<div class="bars" aria-label="Previous and current mentions"><i style="height:${Math.max(2,34*p/base)}px"></i><i style="height:${Math.max(2,34*n/base)}px"></i></div>`:''}</div>
  ${why(x).map(l=>'<p>'+safe(l)+'</p>').join('')}
- ${x.quiet?'<p>*'+targets[x.t][0]+' analysts in the Dec 21, 2026 sample. Coverage can change.</p>':''}
+ ${x.quiet?'<p>*'+targets[x.t][0]+(targets[x.t][0]===1?' analyst':' analysts')+' in the Dec 21, 2026 sample. Coverage can change.</p>':''}
  ${r?'<p>'+(r.f.ratio?r.f.ratio.toFixed(2)+'× usual off-exchange trading · '+Object.keys(volume).sort().at(-1):'Volume unavailable')+(insiders(x.t).spent?' · '+usd0(insiders(x.t).spent)+' insider buys through '+safe(ownership.asof):'')+'</p>':''}
  
  ${x.ambiguous?'<p>Short ticker. Check whether posts actually refer to this company.</p>':''}
  <div class="lineup">${z?'<span>'+priceText(z.last)+' · '+when(z.time)+'</span>':''}
  ${r?`<button class="jump" data-look="${i}">Research ${x.t} →</button>`:link('https://finance.yahoo.com/quote/'+enc(x.t)+'/','Quote & news')}
+ <button class="jump" data-range="${i}">±5% &amp; 10%</button>
  ${x.page?link('https://en.wikipedia.org/wiki/'+enc(x.page),'Article'):link('https://www.reddit.com/search/?q='+enc('$'+x.t)+'&sort=new','Posts')}</div></article>`
+}
+function stockMath(x){
+ const d=$('peek'),z=quote(x.t)
+ d.innerHTML=`<div class="lineup"><small>${x.t} · Price scenarios</small><button id="closePlan">Close ×</button></div>
+ <h2>${safe(x.name)}</h2><p>These are hypothetical price moves in either direction. Attention alone cannot predict the next move.</p>
+ <label>Starting share price ($) <input type="number" step="any" min="0" id="startPrice" placeholder="Enter a quote"></label>
+ <p>${z?'Initial price from '+when(z.time)+'. ':''}${link('https://finance.yahoo.com/quote/'+enc(x.t)+'/','Check latest price')}</p><div id="ranges" class="math"></div>
+ <p>Before taxes and fees. Losses can exceed 10%.</p>`
+ $('closePlan').onclick=()=>d.close()
+ const field=$('startPrice')
+ field.value=z?.last||''
+ field.oninput=()=>{
+ const price=Number(field.value)
+ $('ranges').innerHTML=price>0?[10,5,0,-5,-10].map(n=>'<div class="lineup"><span>'+(n>0?'+':'')+n+'%</span><b>$'+(price*(1+n/100)).toFixed(price<1?4:2)+'</b></div>').join(''):'Enter a positive price to compare outcomes.'
+ }
+ field.oninput();d.showModal()
 }
 function showStocks(){
  const q=$('dailySearch').value.trim().toLowerCase()
- const pool=stocks.filter(x=>q?(x.name+' '+x.t).toLowerCase().includes(q):filter==='Saved'?pinned(x):filter==='Readers'?x.read:filter==='Under the radar'?x.quiet:filter==='New today'?x.newDay:x.score>0)
+ const pool=stocks.filter(x=>q?(x.name+' '+x.t).toLowerCase().includes(q):filter==='Saved'?pinned(x):filter==='Readers'?x.read:filter==='Under the radar'?x.quiet:filter==='New today'?x.newDay:x.score>0).sort((a,b)=>q?Number(b.t.toLowerCase()===q)-Number(a.t.toLowerCase()===q):0)
  $('stockFeed').innerHTML=pool.slice(0,limit).map(x=>stockCard(x,stocks.indexOf(x))).join('')||'<p class="sheet">'+(filter==='New today'&&!q?'New means doubled mentions today but not yesterday (UTC). Two daily scans are needed. No matches yet.':filter==='Saved'&&!q?'Tap a star to keep a ticker here.':'No matches in the available data. Try another filter or search.')+'</p>'
  $('moreStocks').hidden=pool.length<=limit
 }
@@ -115,12 +137,13 @@ function bookCard(x){
  return `<article class="sheet"><div class="lineup"><small>${x.src} · ${x.side}</small><span class="tag ${x.fresh?'':'warn'}">${!x.fresh?'Outdated':x.edge?'Below your estimate':x.dip?'Price dip':x.liquid?'Active':'Check liquidity'}</span></div>
  <h3>${safe(x.title)}</h3>${x.src==='Kalshi'?'<small>'+safe(x.id)+'</small>':''}
  ${x.plan?'<p>'+safe(x.plan.event||'Saved')+' · '+safe(x.plan.review||'No review date')+(x.fresh&&x.plan.target&&x.b*100>=Number(x.plan.target)?' · Bid reached target':'')+'</p>':''}<div class="lineup"><b>Buy ${cents(x.a)}</b><b>Sell ${cents(x.b)}</b><span>Gap ${pctg(x.gap)}</span></div>
- <p>${x.ref?`${refLabel(x)} · ${cents(x.ref)}<br>`:''}${volumeLabel(x)} · Checked ${when(x.seen)}</p>
+ <p>${x.ref?`${refLabel(x)} · ${cents(x.ref)}${x.dip?' (+'+pctg(x.move)+' to return)':''}<br>`:''}${volumeLabel(x)} · Checked ${when(x.seen)}</p>
  <div class="lineup"><button class="jump" data-book="${books.indexOf(x)}">See the math →</button><span>Ends ${when(x.end)}</span></div></article>`
 }
 function showBooks(){
  const q=$('lookup').value.toLowerCase().trim(),sort=$('bookSort').value,side=$('outcome').value
  let pool=books.filter(x=>(venue==='Both venues'||x.src===venue)&&(side==='Both sides'||side===x.side)&&(x.title+' '+x.id).toLowerCase().includes(q))
+ if(sort==='5–10% to prior price')pool=pool.filter(x=>x.dip&&x.move<=.100001)
  if(sort==='Price dips')pool=pool.filter(x=>x.dip)
  if(sort==='Below my estimate')pool=pool.filter(x=>x.edge)
  if(sort==='My plans')pool=pool.filter(x=>x.plan)
@@ -169,7 +192,7 @@ function paint(){
  const top=stocks.find(x=>x.score),dip=books.find(x=>x.dip),air=Object.values(airportFeed.regions).map(x=>x.samples.at(-1)).filter(Boolean)
  const ts=Math.max(...air.map(s=>s[0])),batch=air.filter(s=>ts-s[0]<900)
  $('briefDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
- $('quick').innerHTML=`<button id="topStock"><small>Attention leader ↗</small><strong>${top?.t||'No fresh signal'}</strong><span>${top?safe(why(top)[0]):'Wait for a new scan'}</span></button>
+ $('quick').innerHTML=`<button id="topStock"><small>Attention leader ↗</small><strong>${top?.t||'No fresh signal'}</strong><span>${top?safe(why(top)[0]||top.t):'Wait for a new scan'}</span></button>
  <button id="topMarket"><small>Prediction markets ↗</small><strong>${books.filter(x=>x.dip).length} price dips</strong><span>${dip?'5–30% back to a past price, before costs':'No fresh matches'} · Both venues</span></button>
  <button id="topAir"><small>Regional flights ↗</small><strong>${batch.reduce((a,b)=>a+b[1],0)} aircraft</strong><span>${batch.length} regions · ${when(batch.length?new Date(ts*1000).toISOString():null)}</span></button>`
  $('topStock').onclick=()=>{$('dailySearch').value=top?.t||'';showStocks();$('stockFeed').scrollIntoView({block:'center'})}
@@ -199,6 +222,8 @@ async function refreshBrief(){
  }catch{error=true}
  finally{loading=false;$('reloadFeed').disabled=false;$('reloadFeed').textContent='↻ Refresh';paint()}
 }
+$('bookSort').add(new Option('5–10% to prior price'),1)
+$('saved').onclick=()=>{viewPage('today');$('stockFilters').lastElementChild.click();$('stockFilters').scrollIntoView({block:'center'})}
 choices('stockFilters',filter,v=>{filter=v;limit=6;$('dailySearch').value=''})
 choices('venue',venue,v=>{venue=v;count=12})
 $('allStocks').onclick=()=>discover(false)
@@ -213,12 +238,13 @@ $('pmCheck').addEventListener('click',refreshBrief)
 function handle(e){
  const btn=e.target.closest('button');if(!btn)return
  const {book,look,pin}=btn.dataset
+ if(btn.dataset.range!=null)stockMath(stocks[btn.dataset.range])
  if(book!=null)peek(books[book])
  if(look!=null){deskMode='overview';chooseSignal(stocks[look].t);viewPage('research')}
  if(pin!=null){
  const x=stocks[pin]
  if(x.stock){x.stock.pref.star=!x.stock.pref.star;save();draw()}
- else{saved['s:'+x.t]=!pinned(x);persist()}
+ else{saved['s:'+x.t]=pinned(x)?false:x.name;persist()}
  paint()
  }
  if(btn.id==='browse'||btn.id==='resetPool')openMarkets('Most active')
