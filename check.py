@@ -42,6 +42,12 @@ with sync_playwright() as pw:
  p.click('nav button.current:not(.logo)')
  p.click('nav button[data-view=today]:not(.logo)')
  p.fill('#dailySearch','GPRO')
+ card=p.locator('#stockFeed .simpleStock').first
+ for phrase in ['action cameras','Why it’s here','Could rise','Could fall']:
+  assert phrase in card.inner_text(),phrase
+ print('Plain language:',card.inner_text()[:800])
+ card.locator('summary').click()
+ assert card.locator('details').evaluate('d=>d.open')
  p.click('#stockFeed [data-range]')
  p.fill('#qcStartPrice','100')
  assert '$110.00' in p.locator('#qcRanges').inner_text() and '$90.00' in p.locator('#qcRanges').inner_text()

@@ -72,22 +72,87 @@ function why(x){
  return lines
 }
 const pinned=x=>x.stock?x.stock.pref.star:!!saved['s:'+x.t]
+// Plain-language profiles. Scenarios are conditional and never used as ranking inputs.
+const profiles={
+ GPRO:'Makes action cameras and sells video subscriptions.',
+ AGI:'Mines and sells gold.',EU:'Produces uranium used to fuel nuclear power plants.',RR:'Builds robots that serve food, clean and move supplies.',ES:'Delivers electricity and natural gas to homes and businesses.',ASTS:'Builds satellites that connect directly to ordinary cell phones.',RKLB:'Launches rockets and builds satellites and spacecraft parts.',IREN:'Runs data centers for AI computing and Bitcoin mining.',IQ:'Runs a video streaming service in China.',NBIS:'Rents computing power to companies building AI.',IBKR:'Runs an online brokerage where people buy and sell investments.',IONQ:'Develops quantum computers and networking equipment.',API:'Supplies software for live video and voice calls inside apps.',RDDT:'Runs online communities and makes money from ads and data licensing.',INFQ:'Builds quantum computers, sensors and highly precise clocks.',
+ NUAI:'Develops sites with power for large data centers.',CMPS:'Develops treatments for mental health conditions.',BHVN:'Develops medicines for brain and immune system disorders.',XIFR:'Owns energy projects, including wind and solar farms.',
+ BJRI:'Runs BJ’s restaurants and brewhouses.',PLOW:'Makes snowplows and equipment for work trucks.',KELYA:'Connects employers with temporary and full-time workers.',TTEC:'Runs customer support services for businesses.',LAKE:'Makes protective clothing for workers and firefighters.',GIII:'Designs and sells clothing for fashion brands.',RGR:'Makes firearms.',HCSG:'Provides cleaning and dining services to care facilities.',HELE:'Sells household, beauty and personal care products.',BGS:'Sells packaged foods through grocery stores.',JACK:'Operates and franchises fast-food restaurants.',THRY:'Sells software that helps small businesses manage customers.',PETS:'Sells pet medicines and supplies online.',CHGG:'Offers online study help to students.',AMCX:'Runs TV channels and streaming services.',BKE:'Sells jeans and casual clothing.',CENT:'Sells garden and pet supplies.',HURN:'Helps hospitals, universities and companies improve operations.',DFIN:'Helps companies prepare financial reports and filings.',CAL:'Makes and sells shoes through brands and stores like Famous Footwear.',GCO:'Sells shoes through stores including Journeys.',SHOO:'Designs and sells shoes and accessories.',DBI:'Sells footwear through DSW and other brands.',FLWS:'Delivers flowers and gifts.',JILL:'Sells women’s clothing.',TLYS:'Sells casual clothing and shoes.',ZUMZ:'Sells skate gear, shoes and clothing.',LOVE:'Sells modular sofas and oversized chairs.',HVT:'Sells home furniture.',CRI:'Sells baby and children’s clothing.',COCO:'Sells coconut water and other drinks.',FIZZ:'Makes sparkling water and soft drinks.',CBRL:'Runs roadside restaurants and gift shops.',WEN:'Runs and franchises Wendy’s restaurants.',DIN:'Owns restaurant brands including IHOP and Applebee’s.',PLAY:'Runs restaurants with arcades and games.',PZZA:'Sells pizza through company and franchise locations.',BLMN:'Owns restaurant brands including Outback Steakhouse.',CAKE:'Runs restaurants including The Cheesecake Factory.',BROS:'Runs drive-through coffee shops.',SHAK:'Sells burgers and shakes.',SG:'Sells salads and bowls through fast-casual restaurants.',KRUS:'Runs conveyor-belt sushi restaurants.',NDLS:'Runs restaurants serving noodles and pasta.',LOCO:'Runs and franchises grilled chicken restaurants.',BOOT:'Sells boots, workwear and western clothing.',
+ AAPL:'Sells iPhones, Macs and digital services.',NVDA:'Designs chips used for AI and gaming.',TSLA:'Makes electric cars and energy storage systems.',AMZN:'Runs online stores and cloud computing services.',MSFT:'Sells business software and cloud computing services.',META:'Runs Facebook and Instagram and sells advertising.',GOOG:'Runs Google Search and YouTube and sells ads.',GOOGL:'Runs Google Search and YouTube and sells ads.',AMD:'Designs computer processors and graphics chips.',MU:'Makes memory chips.',PLTR:'Sells software that helps organizations analyze data.',HOOD:'Runs an investing and trading app.',NFLX:'Sells streaming subscriptions and advertising.',COIN:'Runs a cryptocurrency exchange.'
+}
+const paths=[
+ ['AGI EU','Higher prices for the material it mines could boost profits.','Mining costs could rise faster than the selling price.'],
+ ['RR','A customer could expand a small robot trial into a large order.','A trial could end without more orders.'],
+ ['RKLB ASTS','A successful launch could help secure more contracts.','A failed launch or a delay could cost money and customers.'],
+ ['CMPS BHVN','Strong results in a drug study could bring a treatment closer to approval.','A safety problem or a failed study could stop development.'],
+ ['NUAI IREN NBIS','New customers could sign long contracts for computing capacity.','Power or construction costs could make those contracts less profitable.'],
+ ['IONQ INFQ','A customer could place a large order for the technology.','The technology could take longer than expected to earn money.'],
+ ['ES XIFR','New power projects could bring in more money.','Higher borrowing costs could eat into profits.'],
+ ['IBKR HOOD COIN','More customers trading could raise revenue.','A slowdown in trading could cut revenue.'],
+ ['IQ NFLX AMCX','More paying viewers could lift sales.','Viewers could cancel while new shows get more expensive.'],
+ ['RDDT META GOOG GOOGL','Advertisers could spend more to reach users.','Traffic could grow without much extra ad revenue.'],
+ ['BJRI JACK CBRL WEN DIN PLAY PZZA BLMN CAKE BROS SHAK SG KRUS NDLS LOCO','More visits to existing locations could lift profits.','Fewer visits or higher food costs could hurt profits.'],
+ ['LOVE HVT JILL TLYS ZUMZ DBI CRI BOOT GCO SHOO CAL BKE GIII','Shoppers could buy more at full price.','Stores might need big discounts to clear unsold products.'],
+ ['API THRY CHGG PLTR MSFT','More customers could sign up or renew their plans.','Customers could switch to a cheaper service.'],
+ ['NVDA AMD MU','Orders for chips could beat expectations.','Customers could cut orders or switch suppliers.']
+]
+const dayName=d=>new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
+function recent(d,h){return hours(d)>=0&&hours(d)<h}
+function plain(x){
+ const ratio=x.stock?.f.ratio||0,date=Object.keys(volume).sort().at(-1)
+ const facts=[],talk=x.fallback?'Forum':'Reddit',buy=x.stock&&recent(ownership.asof,168)&&insiders(x.t).spent
+ const more=x.p!=null&&x.n>=5&&x.n>=1.25*x.p&&recent(x.at,26)
+ if(ratio>=1.5&&recent(date,100))facts.push('On '+dayName(date)+', about '+num(ratio)+' times the usual number of shares traded outside the main exchanges.')
+ if(x.read)facts.push('Its Wikipedia page got '+Math.round(100*(x.views/x.base-1))+'% more views than usual on '+dayName(x.day)+'.')
+ if(more)facts.push(talk+' mentions rose from '+num(x.p)+' to '+num(x.n)+' in a day.')
+ if(x.tw&&recent(pulse.twits.asof,26))facts.push('It ranked #'+x.tw+' on Stocktwits, where investors discuss stocks.')
+ if(buy)facts.push('Company insiders reported buying '+usd0(buy)+' of shares in the 30 days through '+dayName(ownership.asof)+'.')
+ if(x.p>x.n&&recent(x.at,26)&&facts.length)facts.push(talk+' mentions fell from '+num(x.p)+' to '+num(x.n)+'.')
+ return facts
+}
+const storyTopics={'Deal language':'a possible deal','Financial stress':'money problems','Capital changes':'funding or debt','Control or leadership':'changes in leadership or ownership','Outlook change':'a change in the company’s forecast','Unconfirmed discussion':'unconfirmed reports'}
+function stockStory(x){
+ const g=x.t==='GPRO'&&recent('2026-12-25',24*14)
+ const feed=pulse['news-'+x.t]
+ const reports=(feed?.items||[]).filter(([d,k,src,u])=>recent(d,168)&&storyTopics[k]&&typeof u==='string'&&/^https:\/\/news\.google\.com\/rss\/articles\/[\w?=&-]+$/.test(u))
+ const count=new Set(reports.map(r=>r[2])).size
+ const topics=[...new Set(reports.map(r=>storyTopics[r[1]]))].slice(0,2).join(' and ')
+ const facts=plain(x)
+ const context=g?'GoPro agreed to merge with Starman Optical. Nasdaq also warned GoPro that its share price stayed below $1 too long. The warning didn’t stop trading.':''
+ const news=count?('Our scan found '+count+(count===1?' publisher':' publishers')+' with headlines about '+topics+' in the past week.'):''
+ const scenarios=paths.find(([tickers])=>tickers.split(' ').includes(x.t))
+ const up=g?'If the merger gets closer to closing, more investors may want shares.':scenarios?.[1]||'The company could report stronger sales or profits than investors expected.'
+ const down=g?'If the deal falls apart, GoPro could struggle to pay its bills.':scenarios?.[2]||'If the excitement fades or sales disappoint, buyers may pull back.'
+ const links=reports.map(([d,k,src,u])=>link(u,safe(src)+' · '+dayName(d))).join(' · ')
+ const verified=g?link('https://investor.gopro.com/press-releases/press-release-details/2026/GOPRO-ENTERS-INTO-DEFINITIVE-AGREEMENT-TO-MERGE-WITH-STARMAN-OPTICAL-INC-/default.aspx','Merger announcement')+' · '+link('https://www.sec.gov/Archives/edgar/data/1500435/000162828026080657/gpro-20261215.htm','Nasdaq notice')+' · '+link('https://www.digitalcameraworld.com/cameras/action-cameras/gopro-is-at-risk-of-bankruptcy-and-stock-market-delisting-if-a-merger-doesnt-go-through-in-january','Deal risks'):''
+ return {g,context,news,up,down,links,verified,facts}
+}
 function stockCard(x,i){
- const r=x.stock,z=quote(x.t),p=x.p,n=x.n,base=Math.max(p,n,1)
- return `<article class="sheet">
- <div class="lineup"><div><b class="stockName">${x.t}</b> &nbsp; ${x.newDay?'<span class="tag">New today</span>':x.quiet?'<span class="tag">Thin coverage*</span>':x.score===0?'<span class="tag warn">Watch only</span>':''}</div>
+ const r=x.stock,z=quote(x.t),s=stockStory(x),profile=profiles[x.t],q=s.facts.length
+ const reason=q?s.facts.join(' '):pinned(x)?'You saved it. No recent jump stands out in the data we track.':'This is a search result. We haven’t picked up a recent jump in activity.'
+ const newsLink=link('https://finance.yahoo.com/quote/'+enc(x.t)+'/news/','Latest news')
+ const slug='card-'+x.t
+ const wrong=x.ambiguous||x.t==='AGI'||x.t==='API'
+ return `<article class="sheet simpleStock">
+ <div class="lineup"><div><b class="stockName">${x.t}</b> &nbsp; ${x.newDay?'<span class="tag">New today</span>':s.g?'<span class="tag warn">Merger news</span>':''}</div>
  <button class="pin" aria-label="Save ${x.t}" aria-pressed="${!!pinned(x)}" data-pin="${i}">${pinned(x)?'★':'☆'}</button></div>
- <div class="lineup"><b>${safe(x.name)}</b>${n!=null&&p!=null?`<div class="bars" aria-label="Previous and current mentions"><i style="height:${Math.max(2,34*p/base)}px"></i><i style="height:${Math.max(2,34*n/base)}px"></i></div>`:''}</div>
+ <h3>${safe(x.name)}</h3>${profile?'<p>'+safe(profile)+'</p>':link('https://finance.yahoo.com/quote/'+enc(x.t)+'/profile/','What this company does')}
+ <div class="qcWhy"><b>Why it’s here</b><p>${safe(reason)}</p>
+ ${wrong?'<p><b>Check the posts.</b> This ticker can mean something else, so the count may be too high.</p>':''}</div>
+ ${s.context?'<p><b>What happened · Dec 25, 2026</b><br>'+s.context+'</p>':''}
+ ${s.news?'<p>'+safe(s.news)+'</p>':!s.context&&q?'<p>We haven’t verified what started the interest.</p>':''}
+ ${q||s.g?`<div class="qcWhat"><p><b>Could rise</b> · ${safe(s.up)}</p><p><b>Could fall</b> · ${safe(s.down)}</p></div>`:''}
+ <details data-story="${slug}"><summary>See the numbers &amp; sources</summary>
+ ${s.verified?'<p>'+s.verified+'</p>':''}
+ ${s.links?'<p>Headlines matched by keywords. They may cover the same story.</p><p>'+s.links+'</p>':''}
  ${why(x).map(l=>'<p>'+safe(l)+'</p>').join('')}
- ${x.quiet?'<p>*'+targets[x.t][0]+(targets[x.t][0]===1?' analyst':' analysts')+' in the Dec 21, 2026 sample. Coverage can change.</p>':''}
- ${r?'<p>'+(r.f.ratio?r.f.ratio.toFixed(2)+'× usual off-exchange trading · '+Object.keys(volume).sort().at(-1):'Volume unavailable')+(insiders(x.t).spent?' · '+usd0(insiders(x.t).spent)+' insider buys through '+safe(ownership.asof):'')+'</p>':''}
- 
- ${x.ambiguous?'<p>Short ticker. Check whether posts actually refer to this company.</p>':''}
- <div class="lineup">${z?'<span>'+priceText(z.last)+' · '+when(z.time)+'</span>':''}
- ${r?`<button class="jump" data-look="${i}">Research ${x.t} →</button>`:link('https://finance.yahoo.com/quote/'+enc(x.t)+'/','Quote & news')}
- <button class="jump" data-qctape="${x.t}">Chart ↗</button>
- <button class="jump" data-range="${i}">±5% &amp; 10%</button>
- ${x.page?link('https://en.wikipedia.org/wiki/'+enc(x.page),'Article'):link('https://www.reddit.com/search/?q='+enc('$'+x.t)+'&sort=new','Posts')}</div></article>`
+ ${x.quiet?'<p>Our Dec 21 sample included '+targets[x.t][0]+(targets[x.t][0]===1?' analyst.':' analysts.')+'</p>':''}
+ ${r?.f.ratio?'<p>FINRA compares trading outside the main exchanges with the previous 30 sessions. More trades alone don’t tell us which way the price will move.</p>':''}
+ ${z?'<p>Saved price · '+priceText(z.last)+' · '+when(z.time)+'</p>':''}
+ ${x.page?link('https://en.wikipedia.org/wiki/'+enc(x.page),'Wikipedia')+' · ':''}${link('https://www.reddit.com/search/?q='+enc('$'+x.t)+'&sort=new','Read posts')}</details>
+ <div class="lineup"><button class="jump" data-qctape="${x.t}">Chart ↗</button>${newsLink}
+ ${r?`<button class="jump" data-look="${i}">Research →</button>`:''}
+ <button class="jump" data-range="${i}">±5% &amp; 10%</button></div></article>`
 }
 let rankMode='Stocks',ticker='',period='24H'
 const ranges={'24H':['1D','1d|5'],'5D':['5D','5d|15'],'1M':['1M','1m|60'],'3M':['3M','3m|1D'],'6M':['6M','6m|1D'],'1Y':['12M','12m|1D'],'5Y':['60M','60m|1W']}
@@ -117,7 +182,7 @@ function topBooks(){
 }
 function shortlist(){
  const equities=rankMode==='Stocks', rows=equities?topStocks():topBooks()
- $('qcRule').textContent=equities?'Ranked by how many signals line up. Open a chart to see whether the stock has already moved.':'Your saved estimates first, then tight spreads with 5–10% back to a prior price. A dip may be permanent.'
+ $('qcRule').textContent=equities?'Stocks rank higher when several things change at once. The top spot means more reasons to look, not a better chance of making money.':'Your saved estimates first, then tight spreads with 5–10% back to a prior price. A dip may be permanent.'
  $('qcPicks').innerHTML=rows.map((r,i)=>{
  const label=equities?r.reasons.join(' + '):r.edge?'Below your estimate':pctg(r.move)+' back to previous price'
  return `<div><div class="rank"><b>${String(i+1).padStart(2,'0')}</b>${safe(label)}</div>${equities?stockCard(r.x,stocks.indexOf(r.x)):bookCard(r)}</div>`
@@ -263,11 +328,12 @@ function peek(x){
  dialog.showModal()
 }
 function paint(){
+ const expanded=[...document.querySelectorAll('details[data-story][open]')].map(d=>[d.closest('#qcPicks')?'qcPicks':'stockFeed',d.dataset.story])
  stocks=rankStocks();books=rankBooks()
  const top=stocks.find(x=>x.score),dip=books.find(x=>x.dip),air=Object.values(airportFeed.regions).map(x=>x.samples.at(-1)).filter(Boolean)
  const ts=Math.max(...air.map(s=>s[0])),batch=air.filter(s=>ts-s[0]<900)
  $('briefDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
- $('quick').innerHTML=`<button id="topStock"><small>Attention leader ↗</small><strong>${top?.t||'No fresh signal'}</strong><span>${top?safe(why(top)[0]||top.t):'Wait for a new scan'}</span></button>
+ $('quick').innerHTML=`<button id="topStock"><small>Why it stands out ↗</small><strong>${top?safe(top.name===top.t?top.t:top.name):'No fresh signal'}</strong><span>${top?safe(plain(top)[0]||top.t):'Wait for a new scan'}</span></button>
  <button id="topMarket"><small>Prediction markets ↗</small><strong>${books.filter(x=>x.dip).length} price dips</strong><span>${dip?'5–30% back to a past price, before costs':'No fresh matches'} · Both venues</span></button>
  <button id="topAir"><small>Regional flights ↗</small><strong>${batch.reduce((a,b)=>a+b[1],0)} aircraft</strong><span>${batch.length} regions · ${when(batch.length?new Date(ts*1000).toISOString():null)}</span></button>`
  $('topStock').onclick=()=>{$('dailySearch').value=top?.t||'';showStocks();$('stockFeed').scrollIntoView({block:'center'})}
@@ -280,6 +346,10 @@ function paint(){
  <p>${link('https://apewisdom.io/api/','ApeWisdom')} · up to 500 symbols · ${when(data.mentions?.at)}. Fallback forum counts come from a single subreddit. Wikipedia compares a completed day with the previous 14-day median · ${when(data.wiki?.at)}. SEC filings through ${safe(db.asof)}. FINRA volume through ${Object.keys(volume).sort().at(-1)}.</p>
  <p>Price dips need 1,000 in 24h volume (contracts on Kalshi, dollars on Polymarket), a buy price of 10–90¢, a gap of at most 3%, over one hour left, and 5–30% upside if a reference price returns. Polymarket uses last trade minus reported daily change. Kalshi uses previous price. Prices can fall further. Up to 1,250 active two-sided binary markets per venue, excluding Kalshi combinations. Checks are scheduled every 20 minutes and may be delayed.</p>`
  showStocks();showBooks();shortlist()
+ for(const [id,key] of expanded){
+ const d=$(id).querySelector('details[data-story="'+key+'"]')
+ if(d)d.open=true
+ }
 }
 function openMarkets(mode){
  $('bookSort').value=mode;$('lookup').value='';$('outcome').selectedIndex=0

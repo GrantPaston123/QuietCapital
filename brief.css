@@ -70,3 +70,16 @@ body:not([data-screen=pounce]) #pounce,body:not([data-screen=tapeView]) #tapeVie
 #qcLinks a{font-size:14px}
 @media(max-width:1000px){#qcPicks{grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:3px}nav button:not(.logo){padding:8px 6px;font-size:12px}}
 @media(max-width:720px){#qcPicks{grid-template-columns:1fr}#qcPeriods{justify-content:space-between;gap:1px}#qcPeriods button{padding:8px 5px;font-size:12px}#tapeView .sheet{padding:12px}nav{display:grid;grid-template-columns:repeat(4,1fr)}nav .logo{grid-column:span 3}nav:before{display:none}nav button:last-child{order:-2}nav button:not(.logo){padding:9px 2px}}
+.simpleStock h3{margin:0 0 3px;font-size:19px}
+.simpleStock h3+p{margin-top:1px}
+.simpleStock .qcWhy{border-left:3px solid #27816a;padding:10px 13px;background:#f0f6f2;border-radius:0 9px 9px 0;margin:14px 0}
+.simpleStock .qcWhy p{margin:3px 0;color:#1e4037}
+.simpleStock .qcWhat p{padding-left:20px;position:relative;color:#344f47}
+.simpleStock .qcWhat b{color:#006349}
+.simpleStock .qcWhat p+p b{color:#973c26}
+.simpleStock .qcWhat p:before{content:'↗';position:absolute;left:0;color:#006349;font-weight:bold}
+.simpleStock .qcWhat p+p:before{content:'↘';color:#973c26}
+.simpleStock details{padding:9px 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:12px 0 6px;font-size:13px}
+.simpleStock summary{cursor:pointer;font-weight:600}
+.simpleStock .lineup:last-child{justify-content:flex-start;gap:4px 16px}
+#quick button:first-child strong{font-size:24px;overflow-wrap:anywhere}
